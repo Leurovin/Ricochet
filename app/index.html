@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 191226-1348) -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#cf8933">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Ricochet</title>
+<style>
+  :root {
+    --o1: #fff4e5; --o2: #ffd6a2; --o3: #e8a04c; --o4: #cf8933; --o5: #8f5a17;
+    --ink: #1f2430; --mut: #6b7280; --line: #e7e5e0; --bg: #f6f4f0; --card: #ffffff;
+    --ok: #2f9e6b; --okbg: #e3f5ec;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; }
+  header { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .bar { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: .2px; }
+  .logo svg { width: 30px; height: 30px; }
+  nav { display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 9px 14px; border-radius: 8px; font: inherit; color: var(--mut); cursor: pointer; font-weight: 600; }
+  nav button:hover { background: var(--o1); color: var(--o5); }
+  nav button.on { background: var(--o1); color: var(--o5); box-shadow: inset 0 -2px 0 var(--o4); border-radius: 8px 8px 0 0; }
+  .sp { flex: 1; }
+  .upd { color: var(--mut); font-size: 13px; }
+  .btn { border: 1px solid var(--o4); background: var(--o4); color: #fff; padding: 8px 14px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--o5); border-color: var(--o5); }
+  .btn.ghost { background: #fff; color: var(--o5); }
+  .btn.ghost:hover { background: var(--o1); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+  h1 { font-size: 24px; margin: 4px 0 18px; }
+  h2 { font-size: 16px; margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .tile { background: var(--o1); border-radius: 12px; padding: 12px 14px; }
+  .tile b { display: block; font-size: 28px; line-height: 1.1; color: var(--o5); }
+  .tile span { color: var(--mut); font-size: 12.5px; }
+  .ringbox { display: flex; align-items: center; gap: 18px; }
+  .ring { width: 108px; height: 108px; }
+  .ring text { font-weight: 700; fill: var(--ink); }
+  .feed { list-style: none; margin: 0; padding: 0; }
+  .feed li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: flex-start; }
+  .feed li:first-child { border-top: 0; padding-top: 0; }
+  .av { width: 38px; height: 38px; border-radius: 50%; background: var(--o2); color: var(--o5); font-weight: 700; display: grid; place-items: center; flex: none; position: relative; }
+  .av i { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); border: 2px solid #fff; display: block; }
+  .feed .t { line-height: 1.35; }
+  .feed .t strong { font-weight: 600; }
+  .feed .t em { font-style: normal; color: var(--o5); font-weight: 600; }
+  .feed small { color: var(--mut); display: block; margin-top: 2px; }
+  .empty { color: var(--mut); padding: 26px 6px; text-align: center; }
+  .tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .tabs button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--mut); cursor: pointer; font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .tabs button.on { color: var(--o5); border-bottom-color: var(--o4); }
+  .tabs .n { background: var(--o1); color: var(--o5); border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
+  input[type=search], select { font: inherit; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  input[type=search] { min-width: 230px; }
+  label.chk { display: flex; gap: 6px; align-items: center; color: var(--mut); font-size: 13.5px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 13px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: #fffaf3; }
+  .chip { display: inline-block; background: #f1efe9; border-radius: 12px; padding: 2px 10px; margin: 0 4px 4px 0; font-size: 12.5px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+  .sub { font-weight: 600; }
+  .mut { color: var(--mut); font-size: 12.5px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 14px; padding: 3px 11px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .pill.sent { background: var(--o2); color: #6a4410; }
+  .pill.read { background: var(--o4); color: #fff; }
+  .ms { font-size: 12.5px; font-weight: 700; }
+  .ms.ok { color: var(--ok); } .ms.no { color: #b45309; } .ms.q { color: var(--mut); }
+  tr.det td { background: #fffaf3; padding: 14px 18px 18px; }
+  .det h3 { margin: 0 0 8px; font-size: 13.5px; }
+  .det ul { margin: 0 0 8px; padding-left: 18px; }
+  .det .acts { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .note { font-size: 12.5px; color: var(--mut); background: #fff; border: 1px dashed var(--o3); border-radius: 10px; padding: 8px 12px; margin-top: 10px; }
+  .hide { display: none !important; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; align-items: start; }
+  .bars { width: 100%; height: auto; display: block; }
+  .bars text { font-size: 9px; fill: var(--mut); }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--mut); margin: 6px 0 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .rank { list-style: none; margin: 0; padding: 0; }
+  .rank li { padding: 7px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+  .rank li:first-child { border-top: 0; padding-top: 0; }
+  .rank .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank .meter { grid-column: 1 / 3; height: 6px; background: var(--o1); border-radius: 4px; overflow: hidden; }
+  .rank .meter i { display: block; height: 100%; background: var(--o4); border-radius: 4px; }
+  .rank small { color: var(--mut); }
+  .pill.click { background: #e6effa; color: #1d4f91; }
+  .pill.warn { background: #fdecea; color: #8a1c13; }
+  .pill.go { background: var(--okbg); color: #1d7a50; }
+  textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; min-height: 130px; resize: vertical; }
+  .msg { border-radius: 10px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .msg.ok { background: var(--okbg); color: #1d5e41; border: 1px solid #bfe6d2; }
+  .msg.ko { background: #fdecea; color: #8a1c13; border: 1px solid #f5c2bd; }
+  .progress { height: 12px; background: var(--o1); border-radius: 8px; overflow: hidden; margin: 8px 0 4px; }
+  .progress i { display: block; height: 100%; background: var(--o4); }
+  .tiles.t4 { grid-template-columns: repeat(4, 1fr); }
+  .modal { position: fixed; inset: 0; background: rgba(20,20,30,.45); display: grid; place-items: center; z-index: 20; }
+  .modal .box { background: #fff; border-radius: 14px; padding: 22px 24px; width: min(460px, 92vw); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  .modal .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  td.chkc { width: 30px; }
+  .err { background: #fdecea; color: #8a1c13; border: 1px solid #f5c2bd; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+  .gridw { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+  .gridw > * { min-width: 0; }
+  .fld { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; position: relative; }
+  .fld > label { width: 52px; color: var(--mut); font-size: 13px; flex: none; }
+  .fld input[type=text], .fld select { flex: 1; min-width: 0; font: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .sug { position: absolute; left: 62px; right: 0; top: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 8; max-height: 220px; overflow: auto; }
+  .sug div { padding: 8px 12px; cursor: pointer; }
+  .sug div:hover { background: var(--o1); }
+  .sigprev { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 8px; font-size: 13px; color: #444; max-height: 170px; overflow: auto; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .opt:first-of-type { border-top: 0; padding-top: 0; }
+  .opt b { display: block; }
+  .opt span { color: var(--mut); font-size: 12.5px; }
+  .opt input { margin-top: 3px; }
+  .lnk { border: 0; background: none; color: var(--o5); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
+  .attl { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  @media (max-width: 860px) {
+    .grid, .cols3, .cols2, .gridw { grid-template-columns: 1fr; }
+    .fld > label { width: 40px; }
+    .sug { left: 50px; }
+    .bar { gap: 10px; }
+    nav { flex-wrap: wrap; width: 100%; }
+    nav button { padding: 8px 10px; }
+    .tiles.t4 { grid-template-columns: 1fr 1fr; }
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr.row { border-bottom: 1px solid var(--line); padding: 10px 0; }
+    td { border: 0; padding: 3px 10px; }
+    tr.det td { padding: 12px; }
+    input[type=search] { min-width: 0; flex: 1; }
+  }
+  .offbar { background: #fff4e5; border: 1px solid var(--o3); color: var(--o5); border-radius: 10px; padding: 9px 14px; margin: 0 0 14px; font-size: 14px; font-weight: 600; }
+  .obx .row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .obx .row:first-of-type { border-top: 0; }
+  .obx .row .tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Verrou d'accès */
+  .lockov { position: fixed; inset: 0; z-index: 1000; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .lockov.hide { display: none; }
+  .lockbox { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 26px 26px 22px; width: 100%; max-width: 380px; box-shadow: 0 10px 40px rgba(143, 90, 23, .12); }
+  .lockbox .logo { justify-content: center; margin-bottom: 14px; }
+  .lockbox h2 { text-align: center; margin: 0 0 4px; }
+  .lockbox p.mut { text-align: center; margin: 0 0 14px; font-size: 13.5px; }
+  .lockbox label { display: block; font-size: 13px; color: var(--mut); margin: 10px 0 4px; }
+  .lockbox input { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+  .lockbox input:focus { outline: 2px solid var(--o2); border-color: var(--o4); }
+  .lockbox input.pin { text-align: center; font-size: 26px; letter-spacing: 6px; padding: 12px 8px 12px 14px; }
+  .lockbox .btn { width: 100%; margin-top: 14px; padding: 11px 14px; }
+  .lockbox .lnk { display: block; text-align: center; margin-top: 12px; font-size: 13px; color: var(--o5); background: none; border: 0; cursor: pointer; width: 100%; text-decoration: underline; }
+  #lock-msg .msg { margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#cf8933"/><path d="M9 16.5l4.8 4.8L23.5 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Ricochet
+    </div>
+    <nav>
+      <button id="nav-home" class="on" data-v="home">Accueil</button>
+      <button id="nav-ecrire" data-v="ecrire">Écrire</button>
+      <button id="nav-mails" data-v="mails">Courriels</button>
+      <button id="nav-relance" data-v="relance">Relances</button>
+      <button id="nav-camp" data-v="camp">Campagne</button>
+      <button id="nav-params" data-v="params">Paramètres</button>
+    </nav>
+    <div class="sp"></div>
+    <span class="upd" id="upd"></span>
+    <button class="btn ghost hide" id="lockbtn" title="Verrouille l’interface sur cet appareil">Verrouiller</button>
+    <button class="btn" id="refresh" title="Lance une synchronisation avec le serveur puis recharge">Actualiser</button>
+  </div>
+</header>
+
+<main>
+  <div id="offbar" class="offbar hide"></div>
+  <div id="err" class="err hide"></div>
+
+  <section id="v-home">
+    <h1>Tableau de bord</h1>
+    <div class="grid">
+      <div class="card">
+        <h2>Activité récente</h2>
+        <ul class="feed" id="feed"></ul>
+      </div>
+      <div class="card">
+        <div class="tools" style="justify-content:space-between;margin-bottom:10px">
+          <h2 style="margin:0">Mes performances</h2>
+          <select id="period-home"></select>
+        </div>
+        <div class="tiles">
+          <div class="tile"><b id="s-sent">0</b><span>courriels envoyés</span></div>
+          <div class="tile"><b id="s-rcp">0</b><span>destinataires</span></div>
+          <div class="tile"><b id="s-open">0</b><span>courriels lus</span></div>
+          <div class="tile"><b id="s-click">0</b><span>courriels avec clic</span></div>
+        </div>
+        <div class="ringbox">
+          <svg class="ring" viewBox="0 0 120 120" aria-label="Taux de lecture">
+            <circle cx="60" cy="60" r="48" fill="none" stroke="var(--o1)" stroke-width="13"/>
+            <circle id="ring" cx="60" cy="60" r="48" fill="none" stroke="var(--o4)" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 302" transform="rotate(-90 60 60)"/>
+            <text id="ring-t" x="60" y="66" text-anchor="middle" font-size="22">0 %</text>
+          </svg>
+          <div><strong>Taux de lecture</strong><div class="mut" id="ring-s"></div><div class="mut" id="s-delay-t"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="cols2">
+      <div class="card"><h2>Envois des 14 derniers jours</h2><div id="ch-days"></div>
+        <div class="legend"><span><i style="background:var(--o2)"></i>envoyés</span><span><i style="background:var(--o4)"></i>lus</span></div></div>
+      <div class="card"><h2>Heures de lecture</h2><div id="ch-hours"></div>
+        <div class="legend"><span>Ouvertures réelles par heure de la journée (période choisie)</span></div></div>
+    </div>
+    <div class="cols3">
+      <div class="card"><h2>Meilleurs destinataires</h2><ul class="rank" id="top-rcp"></ul></div>
+      <div class="card"><h2>Par expéditeur</h2><ul class="rank" id="top-from"></ul></div>
+      <div class="card"><h2>Liens les plus cliqués</h2><ul class="rank" id="top-links"></ul></div>
+    </div>
+  </section>
+
+  <section id="v-mails" class="hide">
+    <h1>Suivi des courriels</h1>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Rechercher (objet, destinataire, expéditeur)…">
+      <select id="period-mails"></select>
+      <select id="f-from"><option value="">Tous les expéditeurs</option></select>
+      <select id="f-type">
+        <option value="">Tous les types</option>
+        <option value="simple">Envois simples</option>
+        <option value="multi">Copies individuelles</option>
+        <option value="camp">Campagnes</option>
+      </select>
+      <select id="f-sort">
+        <option value="new">Plus récents</option>
+        <option value="old">Plus anciens</option>
+        <option value="act">Plus d'activité</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="cmp"> Comparer avec Mailsuite</label>
+      <div class="sp"></div>
+      <button class="btn ghost" id="csv">Télécharger le CSV</button>
+    </div>
+    <div class="tabs" id="tabs">
+      <button data-f="all" class="on">Tous <span class="n" id="n-all">0</span></button>
+      <button data-f="read">Lus <span class="n" id="n-read">0</span></button>
+      <button data-f="unread">Non lus <span class="n" id="n-unread">0</span></button>
+      <button data-f="click">Avec clic <span class="n" id="n-click">0</span></button>
+    </div>
+    <div class="card" style="padding:6px 8px">
+      <table>
+        <thead><tr><th>Destinataires</th><th>Courriel</th><th>Activité</th><th>Statut</th><th class="cmpcol hide">Mailsuite</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+      <div class="empty hide" id="none">Aucun courriel pour ces critères.</div>
+    </div>
+    <p class="mut">Un courriel est « lu » quand au moins une ouverture réelle ou un clic réel a été détecté. Les chargements automatiques juste après l'envoi et tes propres lectures dans Gmail sont écartés.</p>
+  </section>
+
+  <section id="v-relance" class="hide">
+    <h1>Relances</h1>
+    <div class="msg ok" style="background:#fff;border-color:var(--line);color:var(--ink)">Ricochet <b>ne relance jamais tout seul</b> : il prépare un brouillon dans Gmail (même conversation, avec le message d'origine cité). Tu le relis, tu le modifies si besoin, puis tu l'envoies toi-même.</div>
+    <div class="tools">
+      <label class="chk">Sans lecture depuis au moins
+        <select id="r-days"><option value="1">1 jour</option><option value="2">2 jours</option><option value="3" selected>3 jours</option><option value="5">5 jours</option><option value="7">7 jours</option><option value="14">14 jours</option></select>
+      </label>
+      <label class="chk"><input type="checkbox" id="r-hide" checked> Masquer les déjà relancés</label>
+      <label class="chk"><input type="checkbox" id="r-camp" checked> Exclure les campagnes</label>
+    </div>
+    <div class="grid" style="grid-template-columns:1.5fr 1fr">
+      <div class="card" style="padding:6px 8px">
+        <table><thead><tr><th></th><th>Destinataires</th><th>Courriel</th><th></th></tr></thead><tbody id="r-tb"></tbody></table>
+        <div class="empty hide" id="r-none">Rien à relancer pour ces critères.</div>
+      </div>
+      <div class="card">
+        <h2>Texte de la relance</h2>
+        <textarea id="r-model" spellcheck="true"></textarea>
+        <div class="mut" style="margin:6px 0 10px">{{signature}} est remplacé par le nom de l'expéditeur.</div>
+        <div class="tools">
+          <button class="btn ghost" id="r-save">Enregistrer ce texte</button>
+          <button class="btn" id="r-make">Créer les brouillons cochés</button>
+        </div>
+        <div id="r-msg"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-ecrire" class="hide">
+    <h1>Écrire</h1>
+    <div class="gridw">
+      <div class="card">
+        <div class="fld"><label for="e-from">De</label><select id="e-from"></select></div>
+        <div class="fld"><label for="e-to">À</label><input type="text" id="e-to" autocomplete="off" placeholder="adresse@exemple.fr, autre@exemple.fr" inputmode="email"><button class="lnk" id="e-ccb" type="button">Cc / Cci</button><div class="sug hide" id="s-e-to"></div></div>
+        <div id="e-ccbox" class="hide">
+          <div class="fld"><label for="e-cc">Cc</label><input type="text" id="e-cc" autocomplete="off" inputmode="email"><div class="sug hide" id="s-e-cc"></div></div>
+          <div class="fld"><label for="e-bcc">Cci</label><input type="text" id="e-bcc" autocomplete="off" inputmode="email"><div class="sug hide" id="s-e-bcc"></div></div>
+        </div>
+        <p class="mut" id="e-cnote" style="margin:-4px 0 10px 62px;font-size:12px"></p>
+        <div class="fld"><label for="e-sub">Objet</label><input type="text" id="e-sub" autocomplete="off"></div>
+        <textarea id="e-body" spellcheck="true" style="min-height:280px" placeholder="Ton message… (les adresses web deviennent des liens cliquables)"></textarea>
+        <label class="chk" style="margin-top:10px"><input type="checkbox" id="e-sig" checked> Ajouter la signature de l'adresse choisie</label>
+        <div class="sigprev" id="e-sigprev"></div>
+        <div style="margin-top:12px"><label class="btn ghost" style="display:inline-block">Joindre un fichier<input type="file" id="e-file" multiple hidden></label> <span class="mut">10 Mo au total</span></div>
+        <div class="attl" id="e-attl"></div>
+      </div>
+      <div class="card">
+        <h2>Suivi de ce courriel</h2>
+        <label class="opt"><input type="checkbox" id="e-opens" checked><div><b>Suivre les ouvertures</b><span>Un pixel invisible indique si le courriel a été lu.</span></div></label>
+        <label class="opt"><input type="checkbox" id="e-clicks" checked><div><b>Suivre les clics</b><span>Les liens du message passent par Ricochet ; un clic compte comme une lecture.</span></div></label>
+        <label class="opt"><input type="checkbox" id="e-indiv"><div><b>Une copie par destinataire</b><span>À partir de 2 destinataires : chacun reçoit son propre message, pour savoir précisément qui a lu. Les destinataires ne se voient pas entre eux.</span></div></label>
+        <label class="opt" id="e-footerw"><input type="checkbox" id="e-footer" disabled><div><b>Ajouter « Message adressé à… »</b><span>Seulement avec les copies individuelles : rappelle aux lecteurs qui l'a reçu.</span></div></label>
+        <p class="mut" id="e-count" style="margin:12px 0 0"></p>
+        <div class="tools" style="margin-top:14px">
+          <button class="btn" id="e-send">Envoyer</button>
+          <button class="btn ghost" id="e-test" title="Envoie le message à ta seule adresse, sans suivi">M'envoyer un essai</button>
+        </div>
+        <div id="e-msg"></div>
+        <div id="e-outbox" class="obx hide" style="margin-top:14px"></div>
+        <div class="note">Le message part de ton compte Gmail et apparaît dans « Envoyés ». Nouveau message uniquement : pour répondre dans un fil, écris depuis Gmail.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-params" class="hide">
+    <h1>Paramètres</h1>
+    <div class="card" style="max-width:560px">
+      <h2>Rapport quotidien par e-mail</h2>
+      <p class="mut">Un récapitulatif de la veille (envoyés, lus, clics, courriels à relancer), envoyé à ta propre adresse Gmail.</p>
+      <label class="chk" style="margin:10px 0"><input type="checkbox" id="p-actif"> Recevoir le rapport chaque jour</label>
+      <div class="tools"><label class="chk">Heure d'envoi
+        <select id="p-heure"></select></label></div>
+      <p class="mut">Google déclenche l'envoi dans l'heure choisie (quelques minutes d'écart possibles). Fuseau : Europe/Paris.</p>
+      <div class="tools">
+        <button class="btn" id="p-save">Enregistrer</button>
+        <button class="btn ghost" id="p-test">Envoyer un rapport maintenant</button>
+      </div>
+      <div id="p-msg"></div>
+    </div>
+    <div class="card" style="max-width:560px;margin-top:16px">
+      <h2>Verrou d'accès</h2>
+      <p class="mut" id="p-lock-txt"></p>
+      <div class="tools">
+        <button class="btn ghost hide" id="p-lock-now">Verrouiller maintenant</button>
+        <button class="btn ghost hide" id="p-lock-forget">Oublier cet appareil</button>
+      </div>
+      <p class="mut">L'identifiant, le mot de passe et le PIN se définissent dans le Sheet : menu Ricochet &gt; Verrou d'accès.</p>
+    </div>
+    <div class="card hide" id="p-pwa" style="max-width:560px;margin-top:16px">
+      <h2>Appli hors ligne</h2>
+      <p class="mut" id="p-pwa-txt"></p>
+      <div class="tools">
+        <button class="btn ghost" id="p-pwa-cache">Effacer la copie hors ligne</button>
+        <button class="btn ghost" id="p-pwa-reset">Changer d'adresse ou quitter la démo</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-camp" class="hide">
+    <h1>Campagne</h1>
+    <div id="c-body"></div>
+  </section>
+</main>
+<div id="lock" class="lockov">
+  <form class="lockbox" id="lock-form" autocomplete="on">
+    <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#cf8933"/><path d="M9 16.5l4.8 4.8L23.5 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ricochet</div>
+    <h2 id="lock-title">Chargement…</h2>
+    <p class="mut" id="lock-sub"></p>
+    <div id="lock-login" class="hide">
+      <label for="lk-user">Identifiant</label>
+      <input id="lk-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="lk-pwd">Mot de passe</label>
+      <input id="lk-pwd" name="password" type="password" autocomplete="current-password">
+    </div>
+    <div id="lock-pin" class="hide">
+      <input id="lk-pin" class="pin" type="password" maxlength="12" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="PIN" aria-label="PIN">
+    </div>
+    <button class="btn hide" id="lk-go" type="submit">Entrer</button>
+    <button class="lnk hide" id="lk-switch" type="button"></button>
+    <div id="lock-msg"></div>
+  </form>
+</div>
+<div id="modal" class="modal hide"><div class="box"><div id="m-txt"></div><div class="row"><button class="btn ghost" id="m-no">Annuler</button><button class="btn" id="m-yes">Confirmer</button></div></div></div>
+
+<script src="rpc-shim.js"></script>
+<script>
+(function () {
+  var D = { mails: [], opens: [], clicks: [], campagne: null, relanceModele: '', now: Date.now(), version: '' };
+  var S = { view: 'home', filter: 'all', open: null, rsel: {} };
+  var PERIODS = [[7, '7 derniers jours'], [30, '30 derniers jours'], [90, '90 derniers jours'], [0, 'Depuis le début']];
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ───────── Verrou d'accès ─────────
+  var RAW = google.script.run;
+  var AUTH = { on: false, st: '', dt: '', started: false, mode: 'login', lastAct: Date.now() };
+  try { AUTH.dt = localStorage.getItem('ricochet.dt') || ''; } catch (e) { /* stockage indisponible : connexion complète à chaque fois */ }
+  try { AUTH.st = sessionStorage.getItem('ricochet.st') || ''; } catch (e) { /* idem */ }
+  function saveTok() {
+    try { localStorage.setItem('ricochet.dt', AUTH.dt || ''); } catch (e) { }
+    try { sessionStorage.setItem('ricochet.st', AUTH.st || ''); } catch (e) { }
+  }
+  var GSN = ['ricochetData', 'ricochetSync', 'ricochetEcrireInit', 'ricochetContacts', 'ricochetEnvoyer', 'ricochetRelance', 'ricochetRelanceMulti', 'ricochetSetRelanceModele', 'ricochetSetParams', 'ricochetResumeMaintenant', 'ricochetCampagne'];
+  function isAuthErr(e) { return /(^|[^A-Za-z])AUTH([^A-Za-z]|$)/.test(String(e && e.message ? e.message : e)); }
+  // Enveloppe de google.script.run : ajoute le jeton de session en premier argument et verrouille l'écran si le serveur répond « AUTH »
+  function mkGS(ok, ko) {
+    var o = { withSuccessHandler: function (f) { return mkGS(f, ko); }, withFailureHandler: function (f) { return mkGS(ok, f); } };
+    GSN.forEach(function (name) {
+      o[name] = function () {
+        var args = [AUTH.st].concat([].slice.call(arguments)), r = RAW;
+        if (ok) r = r.withSuccessHandler(ok);
+        r = r.withFailureHandler(function (e) {
+          if (isAuthErr(e)) { lockScreen(); if (ko) ko(new Error('Session expirée : reconnecte-toi puis recommence.')); return; }
+          if (ko) ko(e);
+        });
+        return r[name].apply(r, args);
+      };
+    });
+    return o;
+  }
+  var GS = mkGS(null, null);
+  var lockMode = 'login';
+  function lockMsg(ok, t) { $('lock-msg').innerHTML = t ? '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + esc(t) + '</div>' : ''; }
+  function showLock(mode, msg) {
+    lockMode = mode;
+    $('lock').classList.remove('hide');
+    $('lock-login').classList.toggle('hide', mode !== 'login');
+    $('lock-pin').classList.toggle('hide', mode !== 'pin');
+    $('lk-go').classList.remove('hide');
+    var sw = $('lk-switch');
+    if (mode === 'pin') {
+      $('lock-title').textContent = 'Saisis ton PIN'; $('lock-sub').textContent = 'Appareil reconnu : ton PIN suffit.';
+      sw.textContent = 'Utiliser l\u2019identifiant et le mot de passe'; sw.classList.remove('hide'); sw.onclick = function () { showLock('login'); };
+      setTimeout(function () { $('lk-pin').focus(); }, 50);
+    } else {
+      $('lock-title').textContent = 'Connexion'; $('lock-sub').textContent = 'Identifiant et mot de passe de Ricochet.';
+      if (AUTH.canPin) { sw.textContent = 'Revenir au PIN'; sw.classList.remove('hide'); sw.onclick = function () { showLock('pin'); }; } else sw.classList.add('hide');
+      setTimeout(function () { $('lk-user').focus(); }, 50);
+    }
+    lockMsg(false, msg || '');
+  }
+  function hideLock() { $('lock').classList.add('hide'); $('lk-pwd').value = ''; $('lk-pin').value = ''; lockMsg(true, ''); }
+  // Verrouille l'écran (session expirée, inactivité ou bouton) et affiche le PIN si l'appareil est encore reconnu
+  function lockScreen(msg) {
+    AUTH.st = ''; saveTok();
+    $('lock').classList.remove('hide'); $('lock-title').textContent = 'Vérification…';
+    RAW.withSuccessHandler(function (s) {
+      AUTH.on = !!s.on; AUTH.canPin = s.mode === 'pin';
+      if (!s.on) { hideLock(); startApp(); return; }
+      showLock(s.mode === 'pin' ? 'pin' : 'login', msg || (s.locked ? 'Accès bloqué encore ' + s.locked + ' min.' : ''));
+    }).withFailureHandler(function (e) { $('lock-title').textContent = 'Connexion impossible'; lockMsg(false, String(e && e.message || e)); }).ricochetAuthState(AUTH.dt);
+  }
+  function unlocked(r) {
+    AUTH.st = r.st || ''; if (r.dt) AUTH.dt = r.dt; AUTH.lastAct = Date.now(); saveTok(); hideLock();
+    $('lockbtn').classList.toggle('hide', !AUTH.on);
+    if (AUTH.started) { load(); render(); } else startApp();
+  }
+  $('lock-form').onsubmit = function (ev) {
+    ev.preventDefault();
+    var b = $('lk-go'); b.disabled = true;
+    var done = function (r) {
+      b.disabled = false;
+      if (r && r.ok) { unlocked(r); return; }
+      if (r && r.need === 'login') { AUTH.canPin = false; showLock('login', r.error); return; }
+      lockMsg(false, (r && r.error) || 'Échec de la connexion.');
+      if (lockMode === 'pin') { $('lk-pin').value = ''; $('lk-pin').focus(); } else { $('lk-pwd').value = ''; }
+    };
+    var ko = function (e) { b.disabled = false; lockMsg(false, String(e && e.message || e)); };
+    if (lockMode === 'pin') RAW.withSuccessHandler(done).withFailureHandler(ko).ricochetPin(AUTH.dt, $('lk-pin').value);
+    else RAW.withSuccessHandler(done).withFailureHandler(ko).ricochetLogin($('lk-user').value, $('lk-pwd').value, AUTH.dt);
+    return false;
+  };
+    $('lockbtn').onclick = function () {
+    RAW.withSuccessHandler(function () { lockScreen(); }).withFailureHandler(function () { lockScreen(); }).ricochetLogout(AUTH.dt, AUTH.st, false);
+  };
+  $('p-lock-now').onclick = $('lockbtn').onclick;
+  $('p-pwa-cache').onclick = function () { if (window.RicochetPWA) window.RicochetPWA.clearCache(); };
+  $('p-pwa-reset').onclick = function () { if (window.RicochetPWA) window.RicochetPWA.reset(); };
+  $('p-lock-forget').onclick = function () {
+    RAW.withSuccessHandler(function () { AUTH.dt = ''; AUTH.canPin = false; saveTok(); lockScreen('Appareil oublié : connecte-toi avec ton identifiant.'); }).withFailureHandler(function () { lockScreen(); }).ricochetLogout(AUTH.dt, AUTH.st, true);
+  };
+  ['mousemove', 'keydown', 'touchstart', 'click', 'scroll'].forEach(function (t) { document.addEventListener(t, function () { AUTH.lastAct = Date.now(); }, { passive: true }); });
+  // Verrouillage automatique après 30 minutes sans aucune action
+  setInterval(function () {
+    if (AUTH.on && AUTH.st && Date.now() - AUTH.lastAct > 30 * 60000) {
+      RAW.withSuccessHandler(function () { }).withFailureHandler(function () { }).ricochetLogout(AUTH.dt, AUTH.st, false);
+      lockScreen('Verrouillé après 30 minutes d\u2019inactivité.');
+    }
+  }, 30000);
+  function startApp() {
+    $('lockbtn').classList.toggle('hide', !AUTH.on);
+    if (AUTH.started) return;
+    AUTH.started = true;
+    load();
+    setInterval(function () { if (!document.hidden && (!AUTH.on || Date.now() - AUTH.lastAct < 30 * 60000)) load(); }, 60000);
+  }
+  function authBoot() {
+    RAW.withSuccessHandler(function (s) {
+      AUTH.on = !!s.on; AUTH.canPin = s.mode === 'pin';
+      if (!s.on) { hideLock(); startApp(); return; }
+      if (AUTH.st) { hideLock(); startApp(); return; }   // session encore valide dans cet onglet : le premier appel dira si elle a expiré
+      showLock(s.mode === 'pin' ? 'pin' : 'login', s.locked ? 'Accès bloqué encore ' + s.locked + ' min.' : '');
+    }).withFailureHandler(function (e) { $('lock-title').textContent = 'Connexion impossible'; lockMsg(false, String(e && e.message || e)); }).ricochetAuthState(AUTH.dt);
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function two(n) { return n < 10 ? '0' + n : '' + n; }
+  var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  function fdate(t) { if (!t) return '–'; var d = new Date(t); return d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear() + ' à ' + two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function ftime(t) { var d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); }
+  function ago(t) {
+    var s = Math.max(0, Math.round((D.now - t) / 1000));
+    if (s < 60) return 'à l\u2019instant';
+    var m = Math.round(s / 60); if (m < 60) return 'il y a ' + m + ' min';
+    var h = Math.round(m / 60); if (h < 24) return 'il y a ' + h + ' h';
+    var j = Math.round(h / 24); return 'il y a ' + j + ' j';
+  }
+  function dur(ms) {
+    var m = Math.round(ms / 60000);
+    if (m < 1) return '< 1 min';
+    if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60), r = m % 60;
+    if (h < 24) return h + ' h ' + (r ? two(r) : '');
+    return Math.round(h / 24) + ' j';
+  }
+  function who(a) { return String(a).replace(/^.*<([^>]+)>.*$/, '$1'); }
+  function initial(a) { var c = who(a).charAt(0); return c ? c.toUpperCase() : '?'; }
+  function short(u, n) { u = String(u).replace(/^https?:\/\/(www\.)?/i, ''); return u.length > n ? u.slice(0, n - 1) + '…' : u; }
+
+  function isRead(m) { return m.opens > 0 || m.clicks > 0; }
+  function kind(m) { return /^camp-/.test(m.group) ? 'camp' : m.group ? 'multi' : 'simple'; }
+  function inPeriod(m, days) { return !days || m.sent >= D.now - days * 86400000; }
+
+  function filtered(days) {
+    var q = $('q').value.trim().toLowerCase(), fr = $('f-from').value, ty = $('f-type').value, so = $('f-sort').value;
+    var list = D.mails.filter(function (m) {
+      if (!inPeriod(m, days)) return false;
+      if (fr && who(m.from).toLowerCase() !== fr) return false;
+      if (ty && kind(m) !== ty) return false;
+      if (!q) return true;
+      return (m.subject + ' ' + m.to.join(' ') + ' ' + m.from).toLowerCase().indexOf(q) >= 0;
+    });
+    var act = function (m) { return m.opens + m.clicks * 2; };
+    list.sort(function (a, b) { return so === 'old' ? a.sent - b.sent : so === 'act' ? (act(b) - act(a)) || (b.sent - a.sent) : b.sent - a.sent; });
+    return list;
+  }
+
+  function chips(list) {
+    var out = list.slice(0, 3).map(function (a) { return '<span class="chip" title="' + esc(a) + '">' + esc(who(a)) + '</span>'; }).join('');
+    if (list.length > 3) out += '<span class="chip">+' + (list.length - 3) + '</span>';
+    return out || '<span class="mut">–</span>';
+  }
+  function groupOf(m) {
+    if (!m.group) return null;
+    var g = D.mails.filter(function (x) { return x.group === m.group; });
+    return g.length > 1 ? g : null;
+  }
+
+  /* ───────── graphiques (SVG) ───────── */
+  function bars(vals, vals2, labels, h) {
+    var n = vals.length, W = 300, H = h || 120, pad = 14, bw = (W - 8) / n, max = 1;
+    vals.forEach(function (v) { if (v > max) max = v; });
+    var out = '<svg class="bars" viewBox="0 0 ' + W + ' ' + (H + pad) + '" role="img" aria-label="Graphique en barres">';
+    for (var i = 0; i < n; i++) {
+      var x = 4 + i * bw, hh = Math.round(vals[i] / max * (H - 8)), h2 = vals2 ? Math.round(vals2[i] / max * (H - 8)) : 0;
+      out += '<rect x="' + (x + 1.5).toFixed(1) + '" y="' + (H - hh) + '" width="' + (bw - 3).toFixed(1) + '" height="' + hh + '" rx="2" fill="#ffd6a2"><title>' + vals[i] + '</title></rect>';
+      if (vals2 && h2) out += '<rect x="' + (x + 1.5).toFixed(1) + '" y="' + (H - h2) + '" width="' + (bw - 3).toFixed(1) + '" height="' + h2 + '" rx="2" fill="#cf8933"><title>' + vals2[i] + ' lu(s)</title></rect>';
+      if (labels[i]) out += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (H + 11) + '" text-anchor="middle">' + esc(labels[i]) + '</text>';
+    }
+    return out + '</svg>';
+  }
+
+  function rank(el, items, empty) {
+    var max = 1; items.forEach(function (x) { if (x.v > max) max = x.v; });
+    el.innerHTML = items.length ? items.map(function (x) {
+      return '<li><span class="nm" title="' + esc(x.t) + '">' + esc(x.n) + '</span><small>' + esc(x.s) + '</small><span class="meter"><i style="width:' + Math.round(x.v / max * 100) + '%"></i></span></li>';
+    }).join('') : '<li class="empty" style="display:block;padding:14px 0">' + esc(empty) + '</li>';
+  }
+
+  /* ───────── Accueil ───────── */
+  function renderHome() {
+    var days = +$('period-home').value;
+    var ms = D.mails.filter(function (m) { return inPeriod(m, days); });
+    var rcp = {}, opened = 0, clicked = 0, dsum = 0, dn = 0;
+    ms.forEach(function (m) {
+      m.to.forEach(function (a) { rcp[a.toLowerCase()] = 1; });
+      if (isRead(m)) { opened++; if (m.first && m.first >= m.sent) { dsum += m.first - m.sent; dn++; } }
+      if (m.clicks > 0) clicked++;
+    });
+    $('s-sent').textContent = ms.length;
+    $('s-rcp').textContent = Object.keys(rcp).length;
+    $('s-open').textContent = opened;
+    $('s-click').textContent = clicked;
+    var rate = ms.length ? opened / ms.length : 0;
+    $('ring').setAttribute('stroke-dasharray', (rate * 301.6).toFixed(1) + ' 302');
+    $('ring-t').textContent = Math.round(rate * 100) + ' %';
+    $('ring-s').textContent = opened + ' lu' + (opened > 1 ? 's' : '') + ' sur ' + ms.length;
+    $('s-delay-t').textContent = dn ? 'Délai moyen avant lecture : ' + dur(dsum / dn) : '';
+
+    var byId = {}; D.mails.forEach(function (m) { byId[m.id] = m; });
+    var nth = {}, items = [];
+    D.opens.slice().sort(function (a, b) { return a[0] - b[0]; }).forEach(function (o) {
+      nth[o[1]] = (nth[o[1]] || 0) + 1;
+      if (byId[o[1]]) items.push({ t: o[0], m: byId[o[1]], n: nth[o[1]], k: 'open' });
+    });
+    D.clicks.forEach(function (c) { if (byId[c[1]]) items.push({ t: c[0], m: byId[c[1]], k: 'click', u: c[2] }); });
+    items.sort(function (a, b) { return b.t - a.t; });
+    $('feed').innerHTML = items.slice(0, 30).map(function (it) {
+      var to = it.m.to.length ? it.m.to.map(who).slice(0, 2).join(', ') + (it.m.to.length > 2 ? ' +' + (it.m.to.length - 2) : '') : 'Un destinataire';
+      var txt = it.k === 'click'
+        ? '<strong>' + esc(to) + '</strong> a cliqué sur <em>' + esc(short(it.u, 40)) + '</em> dans <em>«\u00a0' + esc(it.m.subject || '(sans objet)') + '\u00a0»</em>'
+        : '<strong>' + esc(to) + '</strong> a ouvert votre e-mail <em>«\u00a0' + esc(it.m.subject || '(sans objet)') + '\u00a0»</em>';
+      var sm = it.k === 'click' ? ago(it.t) : ago(it.t) + ' · ' + (it.n === 1 ? '1re fois' : it.n + 'e fois');
+      return '<li><div class="av">' + esc(initial(it.m.to[0] || '?')) + '<i' + (it.k === 'click' ? ' style="background:#2d6cc0"' : '') + '></i></div><div class="t">' + txt + '<small>' + sm + '</small></div></li>';
+    }).join('') || '<li class="empty" style="display:block;width:100%">Aucune activité pour l\u2019instant.</li>';
+
+    // Envois par jour (14 jours)
+    var d0 = new Date(D.now); d0.setHours(0, 0, 0, 0);
+    var sent = [], read = [], lab = [], i;
+    for (i = 13; i >= 0; i--) {
+      var a = d0.getTime() - i * 86400000, b = a + 86400000, s = 0, r = 0;
+      D.mails.forEach(function (m) { if (m.sent >= a && m.sent < b) { s++; if (isRead(m)) r++; } });
+      sent.push(s); read.push(r);
+      var dd = new Date(a); lab.push(i % 2 === 1 ? '' : two(dd.getDate()) + '/' + two(dd.getMonth() + 1));
+    }
+    $('ch-days').innerHTML = bars(sent, read, lab, 120);
+    // Heures de lecture
+    var hrs = [], hl = [];
+    for (i = 0; i < 24; i++) { hrs.push(0); hl.push(i % 3 === 0 ? i + ' h' : ''); }
+    D.opens.forEach(function (o) { if (!days || o[0] >= D.now - days * 86400000) hrs[new Date(o[0]).getHours()]++; });
+    var hv = hrs.slice(); $('ch-hours').innerHTML = bars(hv, null, hl, 120);
+
+    // Classements
+    var rc = {};
+    ms.forEach(function (m) { m.to.forEach(function (a) { var k = who(a).toLowerCase(); rc[k] = rc[k] || { n: 0, r: 0, c: 0 }; rc[k].n++; if (isRead(m)) rc[k].r++; if (m.clicks > 0) rc[k].c++; }); });
+    var rl = Object.keys(rc).map(function (k) { return { n: k, t: k, v: rc[k].r * 10 + rc[k].c, s: rc[k].r + '/' + rc[k].n + ' lus', r: rc[k].r, tot: rc[k].n }; })
+      .filter(function (x) { return x.r > 0; }).sort(function (a, b) { return b.v - a.v || b.tot - a.tot; }).slice(0, 8);
+    rank($('top-rcp'), rl, 'Pas encore de lecture.');
+    var fc = {};
+    ms.forEach(function (m) { var k = who(m.from).toLowerCase() || '?'; fc[k] = fc[k] || { n: 0, r: 0 }; fc[k].n++; if (isRead(m)) fc[k].r++; });
+    var fl = Object.keys(fc).map(function (k) { return { n: k, t: k, v: fc[k].n, s: fc[k].r + '/' + fc[k].n + ' lus (' + Math.round(fc[k].r / fc[k].n * 100) + ' %)' }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
+    rank($('top-from'), fl, 'Aucun envoi.');
+    var lc = {};
+    D.clicks.forEach(function (c) { if (!days || c[0] >= D.now - days * 86400000) lc[c[2]] = (lc[c[2]] || 0) + 1; });
+    var ll = Object.keys(lc).map(function (u) { return { n: short(u, 38), t: u, v: lc[u], s: lc[u] + ' clic' + (lc[u] > 1 ? 's' : '') }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
+    rank($('top-links'), ll, 'Aucun clic pour l\u2019instant.');
+  }
+
+  /* ───────── Courriels ───────── */
+  function fillFrom() {
+    var sel = $('f-from'), cur = sel.value, seen = {};
+    D.mails.forEach(function (m) { var k = who(m.from).toLowerCase(); if (k) seen[k] = 1; });
+    sel.innerHTML = '<option value="">Tous les expéditeurs</option>' + Object.keys(seen).sort().map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('');
+    sel.value = seen[cur] ? cur : '';
+  }
+
+  function renderMails() {
+    var days = +$('period-mails').value;
+    var all = filtered(days);
+    var read = all.filter(isRead), unread = all.filter(function (m) { return !isRead(m); }), cl = all.filter(function (m) { return m.clicks > 0; });
+    $('n-all').textContent = all.length; $('n-read').textContent = read.length; $('n-unread').textContent = unread.length; $('n-click').textContent = cl.length;
+    var list = S.filter === 'read' ? read : S.filter === 'unread' ? unread : S.filter === 'click' ? cl : all;
+    var cmp = $('cmp').checked;
+    Array.prototype.forEach.call(document.querySelectorAll('.cmpcol'), function (e) { e.classList.toggle('hide', !cmp); });
+    var lastOpen = {};
+    D.opens.forEach(function (o) { if (!lastOpen[o[1]] || o[0] > lastOpen[o[1]]) lastOpen[o[1]] = o[0]; });
+
+    var html = list.map(function (m) {
+      var open = S.open === m.id, act = '';
+      if (m.opens > 0) act += '<b>' + m.opens + ' ouverture' + (m.opens > 1 ? 's' : '') + '</b><div class="mut">Dernière : ' + esc(fdate(lastOpen[m.id] || m.first)) + '</div>';
+      if (m.clicks > 0) act += '<div><b>' + m.clicks + ' clic' + (m.clicks > 1 ? 's' : '') + '</b></div>';
+      if (!act) act = '<span class="mut">Aucune activité</span>';
+      var pill = isRead(m) ? '<span class="pill read">✅ Lu</span>' : '<span class="pill sent">⏳ Envoyé</span>';
+      if (m.clicks > 0) pill += ' <span class="pill click">🔗 Clic</span>';
+      var msCell = '<td class="cmpcol' + (cmp ? '' : ' hide') + '">' + (m.ms === 'OUI' ? '<span class="ms ok">✔✔ lu</span>' : m.ms === 'NON' ? '<span class="ms no">✔ non lu</span>' : '<span class="ms q">?</span>') + '</td>';
+      var g = groupOf(m);
+      var gb = g ? '<div class="mut" title="Envoi en copies individuelles">' + (kind(m) === 'camp' ? 'Campagne' : 'Envoi groupé') + ' · ' + g.filter(isRead).length + '/' + g.length + ' lus</div>' : '';
+      var r = '<tr class="row" data-id="' + esc(m.id) + '"><td>' + chips(m.to) + gb + '</td><td><div class="sub">' + esc(m.subject || '(sans objet)') + '</div><div class="mut">Envoyé le ' + esc(fdate(m.sent)) + '</div></td><td>' + act + '</td><td>' + pill + '</td>' + msCell + '</tr>';
+      if (open) r += detail(m, cmp);
+      return r;
+    }).join('');
+    $('tb').innerHTML = html;
+    $('none').classList.toggle('hide', list.length > 0);
+  }
+
+  function detail(m, cmp) {
+    var ops = D.opens.filter(function (o) { return o[1] === m.id; }).sort(function (a, b) { return a[0] - b[0]; });
+    var li = ops.length ? ops.map(function (o, i) { return '<li>' + (i + 1) + '. ' + esc(fdate(o[0])) + ' (' + esc(ftime(o[0])) + ')</li>'; }).join('') : '<li class="mut">Aucune ouverture réelle détectée.</li>';
+    var cks = D.clicks.filter(function (c) { return c[1] === m.id; }).sort(function (a, b) { return a[0] - b[0]; });
+    var cl = cks.length ? '<h3>Clics (' + cks.length + ')</h3><ul>' + cks.map(function (c) { return '<li>' + esc(fdate(c[0])) + ' : ' + esc(short(c[2], 70)) + '</li>'; }).join('') + '</ul>' : '';
+    var link = m.thread ? '<a class="btn ghost" href="https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(m.thread) + '" style="text-decoration:none">Ouvrir dans Gmail</a>' : '';
+    var rel = (!isRead(m) && m.thread) ? '<button class="btn" data-relance="' + esc(m.id) + '">' + (m.relance ? 'Nouveau brouillon de relance' : 'Préparer une relance') + '</button>' : '';
+    var relInfo = m.relance ? '<div class="mut">Brouillon de relance préparé le ' + esc(fdate(m.relance)) + '.</div>' : '';
+    var vd = m.verdict ? '<div class="mut">Comparaison : <b>' + esc(m.verdict) + '</b></div>' : '';
+    var g = groupOf(m), gl = '';
+    if (g) {
+      gl = '<h3>Même envoi, autres destinataires</h3><ul>' + g.slice().sort(function (a, b) { return a.to.join().localeCompare(b.to.join()); }).slice(0, 40).map(function (x) {
+        return '<li>' + (x.id === m.id ? '<b>' : '') + esc(x.to.map(who).join(', ')) + ' : ' + (isRead(x) ? '✅ lu' + (x.first ? ' le ' + esc(fdate(x.first)) : '') : '⏳ pas encore lu') + (x.id === m.id ? '</b>' : '') + '</li>';
+      }).join('') + (g.length > 40 ? '<li class="mut">… et ' + (g.length - 40) + ' autres</li>' : '') + '</ul>';
+    }
+    var note = (!g && m.to.length > 1) ? '<div class="note">Plusieurs destinataires : le suivi indique que le courriel a été lu, mais pas par lequel d\u2019entre eux.</div>' : '';
+    return '<tr class="det"><td colspan="' + (cmp ? 5 : 4) + '"><h3>Ouvertures détectées (' + ops.length + ')</h3><ul>' + li + '</ul>' + cl + '<div class="mut">Lectures écartées : ' + m.ignored + ' (chargements automatiques et lectures par l\u2019expéditeur)</div>' + vd + gl + '<div class="mut">De : ' + esc(m.from) + '</div>' + relInfo + note + '<div class="acts">' + link + rel + '</div></td></tr>';
+  }
+
+  function csv() {
+    var days = +$('period-mails').value;
+    var rows = [['Envoi', 'Expéditeur', 'Destinataires', 'Objet', 'Ouvertures', 'Clics', '1re ouverture', 'Statut', 'Type']];
+    filtered(days).forEach(function (m) { rows.push([fdate(m.sent), m.from, m.to.join(' ; '), m.subject, m.opens, m.clicks, m.first ? fdate(m.first) : '', isRead(m) ? 'Lu' : 'Envoyé', kind(m)]); });
+    var txt = rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + txt], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'ricochet-courriels.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+
+  /* ───────── Relances ───────── */
+  function relanceList() {
+    var d = +$('r-days').value, hide = $('r-hide').checked, nc = $('r-camp').checked;
+    return D.mails.filter(function (m) {
+      var age = D.now - m.sent;
+      if (isRead(m) || !m.thread) return false;
+      if (age < d * 86400000 || age > 60 * 86400000) return false;
+      if (hide && m.relance) return false;
+      if (nc && kind(m) === 'camp') return false;
+      return true;
+    }).sort(function (a, b) { return a.sent - b.sent; });
+  }
+  function renderRelance() {
+    var list = relanceList();
+    $('r-tb').innerHTML = list.map(function (m) {
+      return '<tr><td class="chkc"><input type="checkbox" data-sel="' + esc(m.id) + '"' + (S.rsel[m.id] ? ' checked' : '') + '></td><td>' + chips(m.to) + '</td><td><div class="sub">' + esc(m.subject || '(sans objet)') + '</div><div class="mut">Envoyé ' + esc(ago(m.sent)) + (m.relance ? ' · relancé le ' + esc(fdate(m.relance)) : '') + '</div></td><td><button class="btn ghost" data-relance="' + esc(m.id) + '">Brouillon</button></td></tr>';
+    }).join('');
+    $('r-none').classList.toggle('hide', list.length > 0);
+    if (document.activeElement !== $('r-model') && !$('r-model').dataset.dirty) $('r-model').value = D.relanceModele || '';
+  }
+  function relMsg(ok, html) { $('r-msg').innerHTML = '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + html + '</div>'; }
+  function relanceOne(id, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Création…'; }
+    GS.withSuccessHandler(function (r) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Brouillon'; }
+      if (r && r.ok) { var m = D.mails.filter(function (x) { return x.id === id; })[0]; if (m) m.relance = Date.now(); relMsg(true, 'Brouillon créé dans Gmail. <a href="' + esc(r.url) + '">Ouvrir le brouillon</a> (ou ' + '<a href="https://mail.google.com/mail/u/0/#drafts">tous les brouillons</a>). Relis-le puis envoie-le toi-même.'); render(); }
+      else relMsg(false, 'Échec : ' + esc((r && r.error) || 'réponse vide'));
+    }).withFailureHandler(function (e) { if (btn) { btn.disabled = false; btn.textContent = 'Brouillon'; } relMsg(false, 'Échec : ' + esc(e && e.message ? e.message : e)); })
+      .ricochetRelance(id, $('r-model').value);
+  }
+
+  /* ───────── Campagne ───────── */
+  function renderCamp() {
+    var c = D.campagne, el = $('c-body');
+    if (!c) { el.innerHTML = '<div class="card"><h2>Aucune campagne préparée</h2><p>Dans le Google Sheet : menu <b>Ricochet &gt; Campagne &gt; Préparer les feuilles</b>, puis remplis l\u2019objet, le message et la liste des destinataires.</p></div>'; return; }
+    var pct = c.total ? Math.round(c.envoyes / c.total * 100) : 0;
+    var etat = c.etat === 'En cours' ? '<span class="pill go">En cours</span>' : c.etat === 'Terminée' ? '<span class="pill read">Terminée</span>' : c.etat === 'Arrêtée' ? '<span class="pill warn">Arrêtée</span>' : '<span class="pill sent">' + esc(c.etat || 'Brouillon') + '</span>';
+    el.innerHTML = '<div class="card"><div class="tools" style="justify-content:space-between"><h2 style="margin:0">' + esc(c.objet || '(objet à renseigner)') + '</h2>' + etat + '</div>' +
+      '<div class="tiles t4"><div class="tile"><b>' + c.total + '</b><span>destinataires</span></div><div class="tile"><b>' + c.envoyes + '</b><span>envoyés</span></div><div class="tile"><b>' + c.restants + '</b><span>restants</span></div><div class="tile"><b>' + c.lus + '</b><span>lus (clics compris)</span></div></div>' +
+      '<div class="tiles t4"><div class="tile"><b>' + c.clics + '</b><span>ont cliqué</span></div><div class="tile"><b>' + c.desinscrits + '</b><span>désinscrits (au total)</span></div><div class="tile"><b>' + c.erreurs + '</b><span>erreurs</span></div><div class="tile"><b>' + c.ignores + '</b><span>ignorés (invalides, doublons)</span></div></div>' +
+      '<div class="progress"><i style="width:' + pct + '%"></i></div><div class="mut">' + pct + ' % envoyés · limite ' + c.limite + ' envois par jour, la suite part chaque matin vers 8 h</div>' +
+      '<div class="tools" style="margin-top:16px"><button class="btn" data-camp="lancer">' + (c.etat === 'En cours' ? 'Envoyer un lot maintenant' : 'Lancer ou reprendre') + '</button>' +
+      (c.etat === 'En cours' ? '<button class="btn ghost" data-camp="arreter">Arrêter</button>' : '') + '</div><div id="c-msg">' + (S.cmsg || '') + '</div></div>' +
+      '<p class="mut">L\u2019objet, le message et la liste se modifient dans le Google Sheet (feuilles « Campagne » et « Destinataires »). Chaque message contient un lien de désinscription ; les personnes désinscrites ne reçoivent plus rien.</p>';
+  }
+  function confirmBox(txt, yes) {
+    $('m-txt').textContent = txt; $('modal').classList.remove('hide');
+    $('m-yes').onclick = function () { $('modal').classList.add('hide'); yes(); };
+    $('m-no').onclick = function () { $('modal').classList.add('hide'); };
+  }
+  function campAction(a, btn) {
+    btn.disabled = true;
+    GS.withSuccessHandler(function (r) {
+      btn.disabled = false;
+      S.cmsg = '<div class="msg ' + (r && r.ok ? 'ok' : 'ko') + '">' + esc(r && r.ok ? (r.message || 'Fait.') : 'Impossible : ' + ((r && r.error) || 'réponse vide')) + '</div>';
+      $('c-msg').innerHTML = S.cmsg;
+      GS.withSuccessHandler(setData).ricochetData();
+    }).withFailureHandler(function (e) { btn.disabled = false; S.cmsg = '<div class="msg ko">Échec : ' + esc(e && e.message ? e.message : e) + '</div>'; $('c-msg').innerHTML = S.cmsg; })
+      .ricochetCampagne(a === 'lancer' && D.campagne && D.campagne.etat === 'En cours' ? 'lot' : a);
+  }
+
+  /* ───────── Paramètres ───────── */
+  function renderParams() {
+    var sel = $('p-heure');
+    if (!sel.options.length) for (var i = 0; i < 24; i++) { var o = document.createElement('option'); o.value = i; o.textContent = two(i) + ' h 00'; sel.appendChild(o); }
+    if (S.pdirty) return;
+    var p = D.params || { actif: false, heure: 8 };
+    $('p-actif').checked = !!p.actif; sel.value = String(p.heure);
+    renderLockCard();
+    var P = window.RicochetPWA;
+    $('p-pwa').classList.toggle('hide', !P);
+    if (P) $('p-pwa-txt').textContent = P.demo ? 'Mode démo : les données sont fictives et rien n\u2019est envoyé.' : 'Cette appli garde une copie des dernières données sur cet appareil pour les consulter sans réseau. Les messages écrits hors ligne partent au retour du réseau.';
+  }
+  function renderLockCard() {
+    $('p-lock-txt').textContent = AUTH.on ? 'Verrou actif : identifiant et mot de passe à la première ouverture, puis PIN sur cet appareil.' : 'Verrou non défini : l\u2019interface s\u2019ouvre sans identifiant pour qui connaît l\u2019adresse complète.';
+    $('p-lock-now').classList.toggle('hide', !AUTH.on); $('p-lock-forget').classList.toggle('hide', !AUTH.on);
+  }
+  function pMsg(ok, t) { $('p-msg').innerHTML = '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + esc(t) + '</div>'; }
+  $('p-actif').onchange = $('p-heure').onchange = function () { S.pdirty = true; };
+  $('p-save').onclick = function () {
+    var b = $('p-save'); b.disabled = true;
+    GS.withSuccessHandler(function (r) {
+      b.disabled = false;
+      if (r && r.ok) { S.pdirty = false; D.params = r.params; pMsg(true, r.params.actif ? 'Enregistré : rapport chaque jour vers ' + r.params.heure + ' h.' : 'Enregistré : rapport quotidien désactivé.'); }
+      else pMsg(false, (r && r.error) || 'Réponse vide');
+    }).withFailureHandler(function (e) { b.disabled = false; pMsg(false, e && e.message ? e.message : e); })
+      .ricochetSetParams({ actif: $('p-actif').checked, heure: +$('p-heure').value });
+  };
+  $('p-test').onclick = function () {
+    var b = $('p-test'); b.disabled = true; b.textContent = 'Envoi…';
+    GS.withSuccessHandler(function (r) { b.disabled = false; b.textContent = 'Envoyer un rapport maintenant'; pMsg(!!(r && r.ok), (r && (r.message || r.error)) || 'Réponse vide'); })
+      .withFailureHandler(function (e) { b.disabled = false; b.textContent = 'Envoyer un rapport maintenant'; pMsg(false, e && e.message ? e.message : e); })
+      .ricochetResumeMaintenant();
+  };
+
+  /* ───────── Écrire ───────── */
+  var E = { init: false, loading: false, from: [], atts: [], sigOk: true, quota: null, busy: false, contacts: [], cState: 'wait' };
+  var EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i;
+  function eParse(v) {
+    var list = [], bad = [];
+    String(v || '').split(/[;,\n]+/).forEach(function (x) {
+      x = x.trim(); if (!x) return;
+      var m = x.match(/<([^<>]+)>\s*$/), a = (m ? m[1] : x).trim().toLowerCase();
+      if (EMAIL_RE.test(a)) { if (list.indexOf(a) < 0) list.push(a); } else bad.push(x);
+    });
+    return { list: list, bad: bad };
+  }
+  function eUnique(arr) { var s = {}, o = []; arr.forEach(function (a) { if (!s[a]) { s[a] = 1; o.push(a); } }); return o; }
+  function eMsg(ok, html) { $('e-msg').innerHTML = '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + html + '</div>'; }
+  function eClean(h) { return String(h || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/javascript:/gi, ''); }
+  function eNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function eContacts() {
+    var seen = {}, out = [];
+    E.contacts.forEach(function (c) { if (!seen[c.e]) { seen[c.e] = 1; out.push({ e: c.e, n: c.n, k: eNorm(c.n + ' ' + c.e) }); } });
+    var cnt = {};
+    D.mails.forEach(function (m) { m.to.forEach(function (a) { var k = who(a).toLowerCase(); if (k.indexOf('@') > 0 && !seen[k]) cnt[k] = (cnt[k] || 0) + 1; }); });
+    Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a] || (a < b ? -1 : 1); }).forEach(function (k) { out.push({ e: k, n: '', k: k }); });
+    return out;
+  }
+  function eCount() {
+    var all = eUnique(eParse($('e-to').value).list.concat(eParse($('e-cc').value).list, eParse($('e-bcc').value).list));
+    var t = all.length ? all.length + ' destinataire' + (all.length > 1 ? 's' : '') : 'Aucun destinataire';
+    if (E.quota != null) t += ' · il reste ' + E.quota + ' envois aujourd\u2019hui chez Google';
+    $('e-count').textContent = t;
+    var multi = all.length > 1;
+    $('e-indiv').disabled = !multi && !$('e-indiv').checked;
+    $('e-footer').disabled = !($('e-indiv').checked && multi);
+    $('e-footerw').style.opacity = $('e-footer').disabled ? '.55' : '1';
+  }
+  function eSig() {
+    var box = $('e-sigprev'), f = E.from.filter(function (x) { return x.email === $('e-from').value; })[0];
+    if (!$('e-sig').checked) { box.innerHTML = ''; box.classList.add('hide'); return; }
+    box.classList.remove('hide');
+    if (!E.sigOk) { box.innerHTML = '<span class="mut">Signatures non lisibles : une autorisation Google est à accorder (voir le guide de mise à jour).</span>'; return; }
+    box.innerHTML = f && f.sig ? eClean(f.sig) : '<span class="mut">Aucune signature définie pour cette adresse dans Gmail.</span>';
+  }
+  function eFrom() {
+    var sel = $('e-from'), cur = sel.value;
+    sel.innerHTML = E.from.map(function (f) { return '<option value="' + esc(f.email) + '">' + esc((f.name ? f.name + ' <' : '') + f.email + (f.name ? '>' : '')) + '</option>'; }).join('');
+    sel.value = cur && E.from.some(function (f) { return f.email === cur; }) ? cur : (E.def || (E.from[0] && E.from[0].email) || '');
+    eSig();
+  }
+  function eLoadContacts() {
+    GS.withSuccessHandler(function (r) {
+      if (r && r.ok) { E.contacts = r.list || []; E.cState = 'ok'; $('e-cnote').textContent = E.contacts.length + ' contacts Google disponibles pour les suggestions.'; }
+      else { E.cState = 'ko'; $('e-cnote').textContent = 'Contacts Google non lisibles : lance une fois la fonction ecrireAutoriser dans Apps Script et accepte l\u2019autorisation (suggestions limitées à tes anciens envois).'; }
+    }).withFailureHandler(function () { E.cState = 'ko'; $('e-cnote').textContent = 'Contacts Google non lisibles : suggestions limitées à tes anciens envois.'; }).ricochetContacts();
+  }
+  function renderEcrire() {
+    if (!E.init && !E.loading) {
+      E.loading = true;
+      GS.withSuccessHandler(function (r) {
+        E.loading = false;
+        if (r && r.ok) { E.init = true; E.from = r.from || []; E.def = r.def; E.sigOk = r.sigOk !== false; E.quota = r.quota; eFrom(); eCount(); eLoadContacts(); }
+        else eMsg(false, 'Impossible de lire les adresses d\u2019envoi : ' + esc((r && r.error) || 'réponse vide'));
+      }).withFailureHandler(function (e) { E.loading = false; eMsg(false, 'Impossible de lire les adresses d\u2019envoi : ' + esc(e && e.message ? e.message : e)); }).ricochetEcrireInit();
+    }
+    eCount();
+  }
+  // File d'attente d'envoi (appli hors ligne uniquement)
+  function renderOutbox() {
+    var box = $('e-outbox'), P = window.RicochetPWA;
+    if (!P || !P.outbox) { box.classList.add('hide'); return; }
+    var list = P.outbox();
+    box.classList.toggle('hide', !list.length);
+    if (!list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<h2>En attente d\u2019envoi (' + list.length + ')</h2>' + list.map(function (m) {
+      return '<div class="row"><div class="tx"><b>' + esc(m.subject || '(sans objet)') + '</b> <span class="mut">à ' + esc(m.to) + (m.error ? ' · ' + esc(m.error) : '') + '</span></div><button class="btn ghost" data-ob="' + esc(m.id) + '">Supprimer</button></div>';
+    }).join('') + '<div class="tools" style="margin-top:8px"><button class="btn" id="ob-now">Envoyer maintenant</button></div>';
+    box.onclick = function (ev) {
+      var d = ev.target.closest('[data-ob]');
+      if (d) { P.removeOutbox(d.getAttribute('data-ob')); renderOutbox(); return; }
+      if (ev.target.id === 'ob-now') { P.flush(); }
+    };
+  }
+  function renderAtts() {
+    var tot = E.atts.reduce(function (n, f) { return n + f.size; }, 0);
+    $('e-attl').innerHTML = E.atts.map(function (f, i) {
+      return '<span class="chip">' + esc(f.name) + ' · ' + (f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(f.size / 1024)) + ' Ko') + ' <a href="#" data-rm="' + i + '" style="text-decoration:none">✕</a></span>';
+    }).join('');
+    if (tot > 10 * 1048576) eMsg(false, 'Pièces jointes trop lourdes (' + (tot / 1048576).toFixed(1) + ' Mo, maximum 10 Mo).');
+  }
+  function eSuggest(inp) {
+    var box = $('s-' + inp.id), parts = inp.value.split(/[;,]/), tok = parts[parts.length - 1].trim().toLowerCase();
+    if (tok.length < 2) { box.classList.add('hide'); return; }
+    tok = eNorm(tok);
+    var have = eParse(inp.value).list, hits = eContacts().filter(function (c) { return c.k.indexOf(tok) >= 0 && have.indexOf(c.e) < 0; }).slice(0, 8);
+    box.innerHTML = hits.map(function (c) { return '<div data-a="' + esc(c.e) + '">' + (c.n ? '<b>' + esc(c.n) + '</b> <span class="mut">' + esc(c.e) + '</span>' : esc(c.e)) + '</div>'; }).join('');
+    box.classList.toggle('hide', !hits.length);
+    box.onmousedown = function (ev) {
+      var d = ev.target.closest('[data-a]'); if (!d) return; ev.preventDefault();
+      parts[parts.length - 1] = ' ' + d.getAttribute('data-a');
+      inp.value = parts.join(',').replace(/^\s+/, '') + ', '; box.classList.add('hide'); eCount(); inp.focus();
+    };
+  }
+  function readFile(f) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res({ name: f.name, type: f.type || 'application/octet-stream', data: String(r.result).split(',')[1] || '' }); };
+      r.onerror = function () { rej(new Error('lecture impossible : ' + f.name)); };
+      r.readAsDataURL(f);
+    });
+  }
+  function eBusy(on, essai) {
+    E.busy = on;
+    $('e-send').disabled = on; $('e-test').disabled = on;
+    $('e-send').textContent = on && !essai ? 'Envoi…' : 'Envoyer';
+    $('e-test').textContent = on && essai ? 'Envoi…' : 'M\u2019envoyer un essai';
+  }
+  function eSend(essai) {
+    if (E.busy) return;
+    var to = eParse($('e-to').value), cc = eParse($('e-cc').value), bcc = eParse($('e-bcc').value);
+    var bad = to.bad.concat(cc.bad, bcc.bad);
+    if (bad.length) { eMsg(false, 'Adresse incorrecte : ' + esc(bad.join(', '))); return; }
+    if (!essai && !to.list.length) { eMsg(false, 'Indique au moins un destinataire dans « À ».'); return; }
+    if (!$('e-body').value.trim() && !E.atts.length) { eMsg(false, 'Le message est vide.'); return; }
+    if (E.atts.reduce(function (n, f) { return n + f.size; }, 0) > 10 * 1048576) { eMsg(false, 'Pièces jointes trop lourdes (maximum 10 Mo).'); return; }
+    var all = eUnique(to.list.concat(cc.list, bcc.list));
+    var opens = $('e-opens').checked, clicks = $('e-clicks').checked, indiv = $('e-indiv').checked && all.length > 1;
+    var req = {
+      essai: essai, from: $('e-from').value, fromName: (E.from.filter(function (f) { return f.email === $('e-from').value; })[0] || {}).name || '',
+      to: to.list.join(', '), cc: cc.list.join(', '), bcc: bcc.list.join(', '), subject: $('e-sub').value, body: $('e-body').value,
+      signature: $('e-sig').checked, opens: opens, clicks: clicks, individual: indiv, footer: indiv && $('e-footer').checked
+    };
+    var suivi = (opens || clicks) ? (opens && clicks ? 'ouvertures et clics suivis' : opens ? 'ouvertures suivies' : 'clics suivis') : 'sans suivi';
+    var txt = 'Envoyer ce message à ' + all.length + ' destinataire' + (all.length > 1 ? 's' : '') + (indiv ? ' (une copie chacun)' : '') + ', ' + suivi + ' ?' + ($('e-sub').value.trim() ? '' : ' Attention : il n\u2019y a pas d\u2019objet.');
+    var go = function () {
+      eBusy(true, essai); eMsg(true, essai ? 'Envoi de l\u2019essai…' : 'Envoi en cours…');
+      Promise.all(E.atts.map(readFile)).then(function (files) {
+        req.attachments = files;
+        GS.withSuccessHandler(function (r) {
+          eBusy(false, essai);
+          if (!r) { eMsg(false, 'Réponse vide : vérifie « Envoyés » dans Gmail avant de recommencer.'); return; }
+          var warn = r.warn ? ' ' + esc(r.warn) : '';
+          if (r.ok && r.queued) {
+            eMsg(true, 'Hors ligne : message mis en file d\u2019attente. Il partira automatiquement au retour du réseau (suivi : ' + suivi + ').');
+            ['e-to', 'e-cc', 'e-bcc', 'e-sub', 'e-body'].forEach(function (i) { $(i).value = ''; });
+            E.atts = []; renderAtts(); eCount(); renderOutbox(); return;
+          }
+          if (r.ok && essai) { eMsg(true, 'Essai envoyé à ton adresse (sans suivi).' + warn); return; }
+          if (r.ok) {
+            eMsg(true, 'Envoyé' + (r.sent > 1 ? ' (' + r.sent + ' messages)' : '') + (r.tracked ? ', suivi activé' : ', sans suivi') + '. Il apparaît dans « Envoyés » et dans la liste Courriels dès la prochaine synchronisation.' + warn);
+            ['e-to', 'e-cc', 'e-bcc', 'e-sub', 'e-body'].forEach(function (i) { $(i).value = ''; });
+            E.atts = []; renderAtts(); eCount(); load(); return;
+          }
+          var f = r.failed || [];
+          if (r.sent && f.length) { $('e-to').value = f.map(function (x) { return x.to; }).join(', '); $('e-cc').value = ''; $('e-bcc').value = ''; eCount(); load(); }
+          eMsg(false, (r.sent ? r.sent + ' envoyé(s). ' : '') + (f.length ? 'Échec : ' + esc(f.map(function (x) { return x.to + ' (' + x.error + ')'; }).join(' ; ')) + (r.sent ? ' Les destinataires en échec sont remis dans « À ».' : '') : esc(r.error || 'Échec')));
+        }).withFailureHandler(function (e) { eBusy(false, essai); eMsg(false, 'Échec : ' + esc(e && e.message ? e.message : e) + '. Vérifie « Envoyés » dans Gmail avant de recommencer.'); }).ricochetEnvoyer(req);
+      }).catch(function (e) { eBusy(false, essai); eMsg(false, esc(e && e.message ? e.message : e)); });
+    };
+    if (!essai && window.RicochetPWA && window.RicochetPWA.offline && window.RicochetPWA.offline()) txt = 'Tu es hors ligne. Ce message sera envoyé automatiquement dès le retour du réseau (' + all.length + ' destinataire' + (all.length > 1 ? 's' : '') + (indiv ? ', une copie chacun' : '') + ', ' + suivi + '). Le mettre en file d\u2019attente ?';
+    if (essai) go(); else confirmBox(txt, go);
+  }
+
+  /* ───────── Navigation et chargement ─────────── */
+  var VIEWS = ['home', 'ecrire', 'mails', 'relance', 'camp', 'params'];
+  function show(v) {
+    S.view = v;
+    VIEWS.forEach(function (x) { $('v-' + x).classList.toggle('hide', v !== x); $('nav-' + x).classList.toggle('on', v === x); });
+    render();
+  }
+  function render() {
+    fillFrom();
+    if (S.view === 'home') renderHome();
+    if (S.view === 'mails') renderMails();
+    if (S.view === 'relance') renderRelance();
+    if (S.view === 'camp') renderCamp();
+    if (S.view === 'params') renderParams();
+    if (S.view === 'ecrire') renderEcrire();
+    $('upd').textContent = (D.offline ? 'Copie du ' + fdate(D.cachedAt || D.now) : 'Mis à jour ' + ago(D.now)) + ' · v' + (D.version || '');
+    var ob = $('offbar');
+    ob.classList.toggle('hide', !D.offline && !(window.RicochetPWA && window.RicochetPWA.offline && window.RicochetPWA.offline()));
+    ob.textContent = 'Hors ligne : tu consultes la copie du ' + fdate(D.cachedAt || D.now) + '. Les messages écrits maintenant partiront au retour du réseau.';
+    renderOutbox();
+  }
+  function setData(d) { D = d; D.clicks = D.clicks || []; $('err').classList.add('hide'); render(); }
+  function fail(e) { var b = $('err'); b.textContent = 'Impossible de lire les données : ' + (e && e.message ? e.message : e); b.classList.remove('hide'); $('refresh').disabled = false; $('refresh').textContent = 'Actualiser'; }
+  function load() { GS.withSuccessHandler(setData).withFailureHandler(fail).ricochetData(); }
+
+  PERIODS.forEach(function (p) {
+    ['period-home', 'period-mails'].forEach(function (id) { var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; $(id).appendChild(o); });
+  });
+  $('period-home').value = '30'; $('period-mails').value = '30';
+  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { show(b.dataset.v); }; });
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    b.onclick = function () { S.filter = b.dataset.f; document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); }); renderMails(); };
+  });
+  $('tb').onclick = function (e) {
+    var rb = e.target.closest('[data-relance]');
+    if (rb) { relanceOne(rb.getAttribute('data-relance'), rb); e.stopPropagation(); return; }
+    if (e.target.closest('a')) return;
+    var tr = e.target.closest('tr.row'); if (!tr) return;
+    S.open = S.open === tr.dataset.id ? null : tr.dataset.id; renderMails();
+  };
+  $('r-tb').onclick = function (e) {
+    var rb = e.target.closest('[data-relance]'); if (rb) { relanceOne(rb.getAttribute('data-relance'), rb); return; }
+    var cb = e.target.closest('[data-sel]'); if (cb) S.rsel[cb.getAttribute('data-sel')] = cb.checked;
+  };
+  $('r-model').oninput = function () { this.dataset.dirty = '1'; };
+  $('r-save').onclick = function () {
+    GS.withSuccessHandler(function (t) { D.relanceModele = t; $('r-model').dataset.dirty = ''; relMsg(true, 'Texte enregistré.'); }).withFailureHandler(function (e) { relMsg(false, esc(e && e.message ? e.message : e)); }).ricochetSetRelanceModele($('r-model').value);
+  };
+  $('r-make').onclick = function () {
+    var ids = Object.keys(S.rsel).filter(function (k) { return S.rsel[k]; });
+    var vis = {}; relanceList().forEach(function (m) { vis[m.id] = 1; }); ids = ids.filter(function (k) { return vis[k]; });
+    if (!ids.length) { relMsg(false, 'Coche au moins un courriel dans la liste.'); return; }
+    if (ids.length > 20) { relMsg(false, 'Maximum 20 brouillons à la fois (' + ids.length + ' cochés).'); return; }
+    confirmBox('Créer ' + ids.length + ' brouillon(s) de relance dans Gmail ? Rien ne sera envoyé.', function () {
+      $('r-make').disabled = true;
+      GS.withSuccessHandler(function (r) {
+        $('r-make').disabled = false;
+        if (r && r.done) { ids.forEach(function (id) { S.rsel[id] = false; }); load(); }
+        relMsg(!!(r && r.ok), (r && r.done ? r.done + ' brouillon(s) créé(s). <a href="https://mail.google.com/mail/u/0/#drafts">Ouvrir les brouillons Gmail</a>. ' : '') + esc(((r && r.errors) || []).join(' ; ')) + (r && r.error ? esc(r.error) : ''));
+      }).withFailureHandler(function (e) { $('r-make').disabled = false; relMsg(false, esc(e && e.message ? e.message : e)); }).ricochetRelanceMulti(ids, $('r-model').value);
+    });
+  };
+  ['r-days', 'r-hide', 'r-camp'].forEach(function (id) { $(id).onchange = renderRelance; });
+  $('c-body').onclick = function (e) {
+    var b = e.target.closest('[data-camp]'); if (!b) return;
+    var a = b.getAttribute('data-camp');
+    confirmBox(a === 'arreter' ? 'Arrêter la campagne ? Les messages déjà envoyés restent suivis.' : (D.campagne && D.campagne.etat === 'En cours' ? 'Envoyer un lot maintenant, dans la limite du jour ?' : 'Lancer la campagne ? Les premiers messages partent immédiatement, vers de vraies personnes.'), function () { campAction(a, b); });
+  };
+  ['q', 'period-mails', 'cmp', 'f-from', 'f-type', 'f-sort'].forEach(function (id) { $(id).oninput = $(id).onchange = renderMails; });
+  $('period-home').onchange = renderHome;
+  $('csv').onclick = csv;
+  $('e-ccb').onclick = function () { $('e-ccbox').classList.toggle('hide'); };
+  ['e-to', 'e-cc', 'e-bcc'].forEach(function (id) {
+    $(id).oninput = function () { eSuggest(this); eCount(); };
+    $(id).onblur = function () { var b = $('s-' + id); setTimeout(function () { b.classList.add('hide'); }, 150); };
+  });
+  $('e-from').onchange = eSig; $('e-sig').onchange = eSig;
+  $('e-indiv').onchange = eCount;
+  $('e-file').onchange = function () { Array.prototype.slice.call(this.files).forEach(function (f) { E.atts.push(f); }); this.value = ''; renderAtts(); };
+  $('e-attl').onclick = function (ev) { var a = ev.target.closest('[data-rm]'); if (!a) return; ev.preventDefault(); E.atts.splice(+a.getAttribute('data-rm'), 1); renderAtts(); };
+  $('e-send').onclick = function () { eSend(false); };
+  $('e-test').onclick = function () { eSend(true); };
+  $('refresh').onclick = function () {
+    var b = $('refresh'); b.disabled = true; b.textContent = 'Synchronisation…';
+    GS.withSuccessHandler(function (d) { b.disabled = false; b.textContent = 'Actualiser'; setData(d); }).withFailureHandler(fail).ricochetSync();
+  };
+  // Appli hors ligne : réaction aux changements de réseau et aux envois de la file d'attente
+  window.addEventListener('rc-state', function () { render(); });
+  window.addEventListener('rc-sent', function () { load(); });
+  authBoot();
+})();
+</script>
+<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () { /* hors HTTPS : pas de mode hors ligne */ }); }</script>
+</body>
+</html>
