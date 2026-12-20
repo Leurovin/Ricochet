@@ -215,7 +215,21 @@
     ricochetSetParams: guard(function (st, p) { return ['setParams', [st, p]]; }),
     ricochetResumeMaintenant: guard(function (st) { return ['resumeMaintenant', [st]]; }),
     ricochetCampagne: guard(function (st, a) { return ['campagne', [st, a]]; }),
-    ricochetCertificat: guard(function (st, id) { return ['certificat', [st, id]]; })
+    ricochetCertificat: guard(function (st, id, h) { return ['certificat', [st, id, !!h]]; }),
+    ricochetCertificats: guard(function (st, ids) { return ['certificats', [st, ids]]; }),
+    ricochetIgnorer: guard(function (st, id, on) { return ['ignorer', [st, id, !!on]]; }),
+    ricochetModeleSave: guard(function (st, m) { return ['modeleSave', [st, m]]; }),
+    ricochetModeleDel: guard(function (st, id) { return ['modeleDel', [st, id]]; }),
+    ricochetProgrammer: guard(function (st, req, t) { return ['programmer', [st, req, t]]; }),
+    ricochetProgrammeAnnuler: guard(function (st, id) { return ['programmeAnnuler', [st, id]]; }),
+    ricochetSetPrefs: guard(function (st, q) { return ['setPrefs', [st, q]]; }),
+    ricochetRapportHebdoMaintenant: guard(function (st) { return ['rapportHebdo', [st]]; }),
+    ricochetCampagneCfg: guard(function (st) { return ['campagneCfg', [st]]; }),
+    ricochetCampagneSave: guard(function (st, q) { return ['campagneSave', [st, q]]; }),
+    ricochetCampagneDest: guard(function (st, q) { return ['campagneDest', [st, q]]; }),
+    ricochetCampagneVerif: guard(function (st) { return ['campagneVerif', [st]]; }),
+    ricochetVerrouInfo: guard(function (st) { return ['verrouInfo', [st]]; }),
+    ricochetVerrouSet: guard(function (st, q) { return ['verrouSet', [st, q]]; })
   };
   // ───────── Mode démo ─────────
   function demoData() {
@@ -248,7 +262,21 @@
     ricochetSetParams: function (st, p) { return { ok: true, params: p }; },
     ricochetResumeMaintenant: function () { return { ok: true, message: 'Démo : aucun rapport envoyé.' }; },
     ricochetCampagne: function () { return { ok: true, message: 'Démo : aucun message envoyé.' }; },
-    ricochetCertificat: function () { return { ok: false, error: 'Le certificat PDF n\u2019est pas disponible en mode démo.' }; }
+    ricochetCertificat: function () { return { ok: false, error: 'Le certificat PDF n\u2019est pas disponible en mode démo.' }; },
+    ricochetCertificats: function () { return { ok: false, error: 'Les certificats PDF ne sont pas disponibles en mode démo.' }; },
+    ricochetIgnorer: function (st, id, on) { return { ok: true, id: id, moi: !!on }; },
+    ricochetModeleSave: function (st, m) { return { ok: true, id: 'demo-m', modeles: [{ id: 'demo-m', nom: m.nom, objet: m.objet || '', corps: m.corps, maj: Date.now() }] }; },
+    ricochetModeleDel: function () { return { ok: true, modeles: [] }; },
+    ricochetProgrammer: function () { return { ok: false, error: 'Démo : aucun envoi n\u2019est programmé.' }; },
+    ricochetProgrammeAnnuler: function () { return { ok: true, programmes: [] }; },
+    ricochetSetPrefs: function (st, q) { return { ok: true, prefs: Object.assign({ opens: true, clicks: true, indiv: false, signature: true, footer: false, relanceJours: 3, compareMs: false, hebdo: false, hebdoJour: 1, hebdoJours: 3 }, q) }; },
+    ricochetRapportHebdoMaintenant: function () { return { ok: true, message: 'Démo : aucun rapport envoyé.' }; },
+    ricochetCampagneCfg: function () { return { ok: true, prepared: false, aliases: ['demo@exemple.test'], fixes: [] }; },
+    ricochetCampagneSave: function () { return { ok: false, error: 'Démo : la campagne n\u2019est pas disponible.' }; },
+    ricochetCampagneDest: function () { return { ok: false, error: 'Démo : la campagne n\u2019est pas disponible.' }; },
+    ricochetCampagneVerif: function () { return { ok: false, error: 'Démo : la campagne n\u2019est pas disponible.' }; },
+    ricochetVerrouInfo: function () { return { ok: true, actif: false, jours: 5, appareils: 0 }; },
+    ricochetVerrouSet: function () { return { ok: false, error: 'Démo : le verrou n\u2019est pas disponible.' }; }
   };
 
   // ───────── google.script.run de remplacement ─────────

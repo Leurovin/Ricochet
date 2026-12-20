@@ -17,7 +17,11 @@ Les données ne passent par aucun service tiers : le serveur PHP, le Google Shee
 - **Relances** : liste des courriels non lus depuis N jours, avec création d'un **brouillon** Gmail. Rien n'est jamais envoyé automatiquement.
 - **Campagnes** : publipostage par lots à partir d'une feuille, avec lien de désinscription et mention RGPD dans chaque message.
 - **Certificat PDF** : pour un courriel (ou un envoi en copies individuelles), un PDF listant les ouvertures et les clics, personne par personne, avec dates et heures.
-- **Rapport quotidien** par courriel à soi-même.
+- **Envoi programmé**, **modèles de messages** et **publipostage** avec variables (`{{prénom}}`, `{{prénom|défaut}}`, blocs `{{si …}}`).
+- **Détection des réponses et des rebonds**, **pièces jointes en lien suivi** (Google Drive), option « ignorer mes lectures ».
+- **Fiche par destinataire**, **certificats PDF en lot**, recherche multicritère et sous-onglets.
+- **Rapport quotidien** et **rapport hebdomadaire des courriels non lus** par courriel à soi-même.
+- **Réglages dans l'appli** : suivi, rapports, campagne, verrou.
 - **Verrou d'accès** : identifiant, mot de passe et PIN pour l'interface web.
 - **Appli hors ligne (PWA)** : la même interface, installable sur ordinateur, téléphone et tablette, servie par GitHub Pages (`app/`). Elle consulte une copie locale des statistiques sans réseau et met en file d'attente les messages écrits hors ligne, envoyés au retour du réseau. Voir `docs/INSTALLATION.md`.
 

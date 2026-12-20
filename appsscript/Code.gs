@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 201226-0628)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 201226-0711)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -31,9 +31,30 @@ const CFG = {
   MAX_GMAIL_OPS: 40
 };
 
-const C = { ID: 0, SENT: 1, FROM: 2, TO: 3, SUBJ: 4, THREAD: 5, OPENS: 6, FIRST: 7, IGN: 8, MS: 9, RIC: 10, RES: 11, PAST: 12, UPD: 13, GROUP: 14, CLICKS: 15, RELANCE: 16 };
-const COLS = 17;
-const HEAD = ['ID', 'Envoi', 'Expéditeur', 'Destinataires', 'Objet', 'Conversation Gmail', 'Ouvertures Ricochet', '1re ouverture', 'Ouvertures ignorées', 'Mailsuite', 'Ricochet', 'Résultat', 'Pastille', 'Mis à jour', 'Groupe', 'Clics', 'Relance'];
+const C = { ID: 0, SENT: 1, FROM: 2, TO: 3, SUBJ: 4, THREAD: 5, OPENS: 6, FIRST: 7, IGN: 8, MS: 9, RIC: 10, RES: 11, PAST: 12, UPD: 13, GROUP: 14, CLICKS: 15, RELANCE: 16, REP: 17, BNC: 18, BNCA: 19, PJ: 20, MOI: 21 };
+const COLS = 22;
+const HEAD = ['ID', 'Envoi', 'Expéditeur', 'Destinataires', 'Objet', 'Conversation Gmail', 'Ouvertures Ricochet', '1re ouverture', 'Ouvertures ignorées', 'Mailsuite', 'Ricochet', 'Résultat', 'Pastille', 'Mis à jour', 'Groupe', 'Clics', 'Relance', 'Répondu', 'Rebond', 'Adresse en échec', 'Pièces jointes', 'Ignorer mes lectures'];
+
+// Ligne vide d'un courriel suivi (toutes les colonnes)
+// « Ignorer mes lectures » : les ouvertures et clics de ce courriel ne comptent plus (tests, envois à soi-même).
+function lu_(r) { return String(r[C.MOI] || '').toLowerCase() !== 'oui' && (Number(r[C.OPENS]) > 0 || Number(r[C.CLICKS]) > 0); }
+function ricochetIgnorer_(id, on) {
+  var sh = getSS_().getSheetByName(CFG.SHEET);
+  if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'Aucun courriel suivi.' };
+  var ids = sh.getRange(2, C.ID + 1, sh.getLastRow() - 1, 1).getValues();
+  var grp = '', rows = [];
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) { rows.push(i + 2); }
+  if (!rows.length) return { ok: false, error: 'Courriel introuvable.' };
+  sh.getRange(rows[0], C.MOI + 1).setValue(on ? 'oui' : '');
+  return { ok: true, id: String(id), moi: !!on };
+}
+function newRow_(id, sent, from, to, subject, group) {
+  var r = [];
+  for (var i = 0; i < COLS; i++) r.push('');
+  r[C.ID] = id; r[C.SENT] = sent; r[C.FROM] = from; r[C.TO] = to; r[C.SUBJ] = subject;
+  r[C.OPENS] = 0; r[C.IGN] = 0; r[C.MS] = '?'; r[C.RIC] = 'NON'; r[C.UPD] = sent; r[C.GROUP] = group || ''; r[C.CLICKS] = 0;
+  return r;
+}
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🟠 Ricochet')
@@ -105,9 +126,10 @@ function ensureSheets_() {
     sh.getRange('H:H').setNumberFormat('dd/MM/yyyy HH:mm');
     sh.getRange('N:N').setNumberFormat('dd/MM/yyyy HH:mm');
   }
+  if (sh.getMaxColumns() < COLS) sh.insertColumnsAfter(sh.getMaxColumns(), COLS - sh.getMaxColumns());
   if (sh.getRange(1, COLS).getValue() !== HEAD[COLS - 1]) {
     sh.getRange(1, 1, 1, COLS).setValues([HEAD]).setFontWeight('bold').setBackground('#cf8933').setFontColor('#ffffff');
-    sh.getRange('Q:Q').setNumberFormat('dd/MM/yyyy HH:mm');
+    sh.getRange('Q:S').setNumberFormat('dd/MM/yyyy HH:mm');
   }
   var ck = ss.getSheetByName(CFG.CLICKS);
   if (!ck) {
@@ -222,7 +244,7 @@ function syncLocked_() {
     if (e.t === 'reg') {
       var sent = e.sentAt && e.sentAt > 0 ? new Date(e.sentAt) : new Date(e.ts);
       if (idx[e.id] === undefined) {
-        rows.push([e.id, sent, e.from || '', (e.to || []).join(', '), e.subject || '', '', 0, '', 0, '?', 'NON', '', '', now, '', 0, '']);
+        rows.push(newRow_(e.id, sent, e.from || '', (e.to || []).join(', '), e.subject || '', ''));
         idx[e.id] = rows.length - 1;
       } else {
         var r0 = rows[idx[e.id]];
@@ -269,7 +291,7 @@ function syncLocked_() {
       if (tid) r[C.THREAD] = tid;
     }
     if (r[C.THREAD]) {
-      var wanted = (Number(r[C.OPENS]) > 0 || Number(r[C.CLICKS]) > 0) ? CFG.LABEL_OPEN : CFG.LABEL_SENT;
+      var wanted = lu_(r) ? CFG.LABEL_OPEN : CFG.LABEL_SENT;
       if (r[C.PAST] !== wanted) {
         ops++;
         try {
@@ -293,9 +315,12 @@ function syncLocked_() {
         } catch (err2) { Logger.log('Comparaison : ' + err2); }
       }
     }
-    r[C.RIC] = (Number(r[C.OPENS]) > 0 || Number(r[C.CLICKS]) > 0) ? 'OUI' : 'NON';
+    r[C.RIC] = lu_(r) ? 'OUI' : 'NON';
     r[C.RES] = verdict_(r[C.MS], r[C.RIC]);
   });
+
+  // 2bis. Réponses et rebonds (fichier Suivi.gs)
+  try { suiviReponses_(rows); } catch (esr) { Logger.log('Réponses et rebonds : ' + esr); }
 
   // 3. Écriture
   if (rows.length) sh.getRange(2, 1, rows.length, COLS).setValues(rows);
@@ -366,6 +391,7 @@ function doGet(e) {
 function ricochetData_() {
   var ss = getSS_();
   var sh = ss.getSheetByName(CFG.SHEET), raw = ss.getSheetByName(CFG.RAW), ck = ss.getSheetByName(CFG.CLICKS);
+  if (sh && sh.getMaxColumns() < COLS) { ensureSheets_(); sh = ss.getSheetByName(CFG.SHEET); }
   var ms = function (d) { var t = d instanceof Date ? d.getTime() : (d ? new Date(d).getTime() : 0); return isNaN(t) ? 0 : t; };
   var mails = [], opens = [], clicks = [], allRows = [];
   if (sh && sh.getLastRow() > 1) {
@@ -379,7 +405,8 @@ function ricochetData_() {
         subject: String(r[C.SUBJ] || ''), thread: String(r[C.THREAD] || ''),
         opens: Number(r[C.OPENS]) || 0, first: ms(r[C.FIRST]), ignored: Number(r[C.IGN]) || 0,
         ms: String(r[C.MS] || ''), verdict: String(r[C.RES] || ''), group: String(r[C.GROUP] || ''),
-        clicks: Number(r[C.CLICKS]) || 0, relance: ms(r[C.RELANCE])
+        clicks: Number(r[C.CLICKS]) || 0, relance: ms(r[C.RELANCE]),
+        rep: ms(r[C.REP]), bnc: ms(r[C.BNC]), bnca: String(r[C.BNCA] || ''), pj: String(r[C.PJ] || ''), moi: String(r[C.MOI] || '').toLowerCase() === 'oui'
       });
     });
   }
@@ -395,9 +422,14 @@ function ricochetData_() {
       if (r[3] === 'click') clicks.push([ms(r[0]), String(r[1]), String(r[2])]);
     });
   }
+  // Le détail des clics fait foi : le compteur de la feuille ne doit jamais être inférieur à la liste affichée
+  var nbc = {}; clicks.forEach(function (c) { nbc[c[1]] = (nbc[c[1]] || 0) + 1; });
+  mails.forEach(function (m) { if ((nbc[m.id] || 0) > m.clicks) m.clicks = nbc[m.id]; });
   var camp = null;
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
-  return { version: '201226-0628', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_() };
+  var extra = {};
+  try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
+  return { version: '201226-0711', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -416,7 +448,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '201226-0628' });
+    if (req.action === 'ping') return out({ ok: true, v: '201226-0711' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -538,7 +570,7 @@ function multiSendLocked_(req) {
       var pixel = req.opens === false ? '' : pixelHtml_(id);   // ouvertures : suivies sauf si décochées
       var row = sh.getLastRow() + 1;
       var now = new Date();
-      sh.getRange(row, 1, 1, COLS).setValues([[id, now, fromAddr || me, r, subject, '', 0, '', 0, '?', 'NON', '', '', now, group, 0, '']]);
+      sh.getRange(row, 1, 1, COLS).setValues([newRow_(id, now, fromAddr || me, r, subject, group)]);
       var o = {};
       Object.keys(opts).forEach(function (k) { if (opts[k] !== undefined) o[k] = opts[k]; });
       o.htmlBody = tl.html + footerHtml + pixel;
@@ -683,6 +715,7 @@ function ricochetContacts_() {
 function ecrireAutoriser() {
   var r = ricochetEcrireInit_();
   var c = ricochetContacts_();
+  try { DriveApp.getRootFolder().getName(); Logger.log('Drive : autorisé'); } catch (e) { Logger.log('Drive : ' + e); }
   Logger.log('Expéditeurs : ' + r.from.map(function (x) { return x.email; }).join(', ') + ' · signatures lisibles : ' + r.sigOk +
              ' · contacts : ' + (c.ok ? c.list.length + ' adresses' : 'illisibles (' + c.error + ')'));
   return r;
@@ -705,14 +738,15 @@ function envoyerLocked_(req) {
   if (essai) { to = [me]; cc = []; bcc = []; }
   var all = addrsOf_(to.concat(cc, bcc).join(' '));
   if (!to.length) return { ok: false, error: 'Indique au moins un destinataire dans « À ».' };
-  var atts = [], total = 0;
+  var atts = [], lienBlobs = [], total = 0;
   (req.attachments || []).slice(0, ECRIRE.MAX_ATT).forEach(function (a) {
     var b64 = String((a && a.data) || '');
     total += b64.length * 0.75;
-    atts.push(Utilities.newBlob(Utilities.base64Decode(b64), String((a && a.type) || 'application/octet-stream'), String((a && a.name) || 'piece-jointe').replace(/[\\\/:*?"<>|]/g, '_')));
+    var blob = Utilities.newBlob(Utilities.base64Decode(b64), String((a && a.type) || 'application/octet-stream'), String((a && a.name) || 'piece-jointe').replace(/[\\\/:*?"<>|]/g, '_'));
+    if (a && a.lien && !essai) lienBlobs.push(blob); else atts.push(blob);   // « lien suivi » : fichier déposé sur Drive, le message contient le lien
   });
   if (total > ECRIRE.MAX_ATT_BYTES) return { ok: false, error: 'Pièces jointes trop lourdes (maximum 15 Mo au total).' };
-  if (!texte.trim() && !atts.length) return { ok: false, error: 'Le message est vide.' };
+  if (!texte.trim() && !atts.length && !lienBlobs.length) return { ok: false, error: 'Le message est vide.' };
   var indiv = !essai && !!req.individual && all.length > 1;
   if (all.length > ECRIRE.MAX_COPIES) return { ok: false, error: 'Trop de destinataires (' + all.length + ', maximum ' + ECRIRE.MAX_COPIES + ') : utilise une campagne.' };
   var quota = MailApp.getRemainingDailyQuota();
@@ -740,9 +774,23 @@ function envoyerLocked_(req) {
   if (atts.length) opts.attachments = atts;
 
   var opens = req.opens !== false, clicks = !!req.clicks;
+  // Pièces jointes « en lien suivi » : déposées sur Drive (partage par lien), le lien est ajouté au message et suivi comme un clic
+  var liens = [];
+  if (lienBlobs.length) {
+    try { liens = fichiersSuivis_(lienBlobs, fromAddr, subject); }
+    catch (ef) { return { ok: false, error: 'Dépôt des fichiers sur Drive impossible : ' + String(ef && ef.message ? ef.message : ef) + ' (autorisation Drive à accorder : lance ecrireAutoriser dans l\u2019éditeur).' }; }
+    if (!clicks && !essai) clicks = true;   // sans suivi des liens, le dépôt n'aurait aucun intérêt
+    texte = texte.replace(/\s+$/, '') + '\n\nPièce' + (liens.length > 1 ? 's' : '') + ' jointe' + (liens.length > 1 ? 's' : '') + ' (à ouvrir en ligne) :\n' + liens.map(function (l) { return '• ' + l.name + ' : ' + l.url; }).join('\n');
+  }
   var track = !essai && (opens || clicks);
-  var bodyHtml = texteEnHtml_(texte) + (sigHtml ? '<div class="gmail_signature" style="margin-top:14px">' + sigHtml + '</div>' : '');
-  var plain = texte + (sigHtml ? '\n\n-- \n' + htmlEnTexte_(sigHtml) : '');
+  var pjTxt = atts.map(function (b) { return b.getName(); }).concat(liens.map(function (l) { return l.name + ' (lien)'; })).join(', ');
+  var names = req.names && typeof req.names === 'object' ? req.names : {};
+  var texteBase = texte, subjectBase = subject;
+  var build_ = function (rcpt) {
+    var v = varsDest_(rcpt, names);
+    var tx = fillVars_(texteBase, v);
+    return { subject: fillVars_(subjectBase, v), html: texteEnHtml_(tx) + (sigHtml ? '<div class="gmail_signature" style="margin-top:14px">' + sigHtml + '</div>' : ''), plain: tx + (sigHtml ? '\n\n-- \n' + htmlEnTexte_(sigHtml) : '') };
+  };
   var visible = to.concat(cc);
   var footerHtml = '', footerTxt = '';
   if (indiv && req.footer && visible.length > 1) {
@@ -758,17 +806,19 @@ function envoyerLocked_(req) {
     var id = track ? newId_() : '';
     var row = 0;
     try {
-      var html = bodyHtml, links = [];
+      var bc = build_(rcpt), html = bc.html, links = [];
       if (track && clicks) { var tl = trackLinks_(html, id); html = tl.html; links = tl.links; }
       if (track) {
         var rr = UrlFetchApp.fetch(CFG.SERVER + '/api/register', {
           method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'X-Ricochet-Key': CFG.KEY },
-          payload: JSON.stringify({ id: id, from: fromAddr, to: rcpt, subject: subject, sentAt: Date.now(), dev: 'ecrire', links: links })
+          payload: JSON.stringify({ id: id, from: fromAddr, to: rcpt, subject: bc.subject, sentAt: Date.now(), dev: 'ecrire', links: links })
         });
         if (rr.getResponseCode() !== 200) throw new Error('enregistrement refusé (HTTP ' + rr.getResponseCode() + ')');
         row = sh.getLastRow() + 1;
         var now = new Date();
-        sh.getRange(row, 1, 1, COLS).setValues([[id, now, fromAddr, rcpt.join(', '), subject, '', 0, '', 0, '?', 'NON', '', '', now, group, 0, '']]);
+        var nr = newRow_(id, now, fromAddr, rcpt.join(', '), bc.subject, group); nr[C.PJ] = pjTxt;
+        if (req.moi) nr[C.MOI] = 'oui';
+        sh.getRange(row, 1, 1, COLS).setValues([nr]);
       }
       var o = {};
       Object.keys(opts).forEach(function (k) { o[k] = opts[k]; });
@@ -778,7 +828,7 @@ function envoyerLocked_(req) {
         if (bcc.length) o.bcc = bcc.join(',');
       }
       try {
-        GmailApp.sendEmail(indiv ? rcpt[0] : to.join(','), (essai ? '[ESSAI] ' : '') + subject, plain + footerTxt, o);
+        GmailApp.sendEmail(indiv ? rcpt[0] : to.join(','), (essai ? '[ESSAI] ' : '') + bc.subject, bc.plain + footerTxt, o);
       } catch (es) {
         if (row) sh.deleteRow(row);   // rien n'est parti : on retire la ligne
         throw es;
@@ -895,7 +945,7 @@ function resumeQuotidien() {
   var aujourdhui = fmt(now, 'yyyy-MM-dd');
   var veille = fmt(now - DAY, 'yyyy-MM-dd');
   var jourTxt = fmt(now - DAY, 'dd/MM/yyyy');
-  var lu = function (r) { return Number(r[C.OPENS]) > 0 || Number(r[C.CLICKS]) > 0; };
+  var lu = lu_;
   var hier = rows.filter(function (r) { return r[C.ID] && fmt(ms(r[C.SENT]), 'yyyy-MM-dd') === veille; })
     .sort(function (a, b) { return ms(a[C.SENT]) - ms(b[C.SENT]); });
   var dest = {};
@@ -1045,8 +1095,16 @@ function campCfg_(c) {
            limite: Number(g('LIMITE')) || 90, etat: String(g('ETAT') || ''), id: String(g('ID') || ''), pied: String(g('PIED') || '') };
 }
 
+// Champs du publipostage : {{prénom}}, {{prénom|cher collègue}} (valeur par défaut si vide),
+// {{si colonne}}…{{sinon}}…{{fin}} (bloc affiché seulement si la colonne est renseignée).
 function merge_(tpl, fields) {
-  return String(tpl).replace(/\{\{\s*([^}]+?)\s*\}\}/g, function (m, k) { var v = fields[normKey_(k)]; return v === undefined ? '' : String(v); });
+  var vrai = function (k) { var v = fields[normKey_(k)]; if (v === undefined || v === null) return false; v = String(v).trim().toLowerCase(); return v !== '' && v !== '0' && v !== 'non' && v !== 'false' && v !== 'faux'; };
+  var t = String(tpl).replace(/\{\{\s*si\s+([^}]+?)\s*\}\}([\s\S]*?)(?:\{\{\s*sinon\s*\}\}([\s\S]*?))?\{\{\s*fin\s*\}\}/gi, function (m, k, a, b) { return vrai(k) ? a : (b || ''); });
+  return t.replace(/\{\{\s*([^}|]+?)\s*(?:\|\s*([^}]*?)\s*)?\}\}/g, function (m, k, def) {
+    var v = fields[normKey_(k)];
+    v = v === undefined || v === null ? '' : String(v);
+    return v.trim() ? v : (def || '');
+  });
 }
 
 function texteEnHtml_(t) {
@@ -1097,17 +1155,22 @@ function champsDe_(head, row) {
   return f;
 }
 
-function campagneEssai() {
-  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST), ui = SpreadsheetApp.getUi();
-  if (!c || !d) { ui.alert('Fais d’abord Ricochet > Campagne > Préparer les feuilles.'); return; }
+function campagneEssai_() {
+  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST);
+  if (!c || !d) return { ok: false, error: 'Feuilles non préparées : enregistre d\u2019abord les réglages de la campagne.' };
   var cfg = campCfg_(c);
-  if (!cfg.objet || !cfg.msg) { ui.alert('Renseigne l’objet et le message dans la feuille « Campagne ».'); return; }
+  if (!cfg.objet || !cfg.msg) return { ok: false, error: 'Renseigne l\u2019objet et le message.' };
   var exp;
-  try { exp = campagneExpediteur_(cfg); } catch (e) { ui.alert(String(e.message || e)); return; }
+  try { exp = campagneExpediteur_(cfg); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   var vals = d.getDataRange().getValues(), champs = vals.length > 1 ? champsDe_(vals[0], vals[1]) : {};
   var moi = String(Session.getEffectiveUser().getEmail());
-  campagneEnvoyer_(cfg, champs, moi, { essai: true, from: exp.from, alias: exp.alias, id: 'essai000000' });
-  ui.alert('Essai envoyé à ' + moi + ' (avec les données de la 1re ligne de « Destinataires »). Le lien de désinscription de l’essai est inactif.');
+  try { campagneEnvoyer_(cfg, champs, moi, { essai: true, from: exp.from, alias: exp.alias, id: 'essai000000' }); }
+  catch (e2) { return { ok: false, error: String(e2 && e2.message ? e2.message : e2) }; }
+  return { ok: true, message: 'Essai envoyé à ' + moi + ' (avec les données de la 1re ligne de « Destinataires »). Le lien de désinscription de l\u2019essai est inactif.' };
+}
+function campagneEssai() {
+  var ui = SpreadsheetApp.getUi(), r = campagneEssai_();
+  ui.alert(r.ok ? r.message : r.error);
 }
 
 function campagneLancerMenu() {
@@ -1172,7 +1235,7 @@ function campagneTick() {
         try {
           id = campagneEnvoyer_(cfg, champsDe_(head, row), email, { from: exp.from, alias: exp.alias });
           st = 'Envoyé'; when = new Date(); sent++; seen[email] = 1;
-          cmp.appendRow([id, when, exp.from, email, merge_(cfg.objet, champsDe_(head, row)), '', 0, '', 0, '?', 'NON', '', '', when, cfg.id, 0, '']);
+          cmp.appendRow(newRow_(id, when, exp.from, email, merge_(cfg.objet, champsDe_(head, row)), cfg.id));
           Utilities.sleep(300);
         } catch (e) { st = 'Erreur'; err = String(e && e.message ? e.message : e).slice(0, 200); }
       }
@@ -1209,6 +1272,7 @@ function ricochetCampagne_(action) {
   try {
     if (action === 'lancer') return campagneLancer_();
     if (action === 'arreter') return campagneArreter_();
+    if (action === 'essai') return campagneEssai_();
     if (action === 'lot') { var r = campagneTick(); return { ok: true, message: r.sent + ' envoyé(s), ' + r.left + ' restant(s)' }; }
     return { ok: false, error: 'action inconnue' };
   } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Ricochet – interface (version 201226-0628) -->
+<!-- Ricochet – interface (version 201226-0711) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -137,6 +137,32 @@
     tr.det td { padding: 12px; }
     input[type=search] { min-width: 0; flex: 1; }
   }
+  .subbar { max-width: 1180px; margin: 0 auto; padding: 0 20px 8px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .subbar:empty { display: none; }
+  .subbar button { border: 0; background: none; padding: 6px 13px; border-radius: 16px; font: inherit; font-size: 14px; color: var(--mut); cursor: pointer; font-weight: 600; }
+  .subbar button:hover { background: var(--o1); color: var(--o5); }
+  .subbar button.on { background: var(--o2); color: #6a4410; }
+  .subbar .n { background: var(--o4); color: #fff; border-radius: 9px; padding: 0 7px; font-size: 11.5px; margin-left: 5px; }
+  .srch { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  .srch .tools { margin-bottom: 8px; }
+  .srch input[type=text], .srch input[type=date], .srch input[type=number], input.in, select.in, input[type=datetime-local] { font: inherit; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); min-width: 0; }
+  .srch input[type=number] { width: 80px; }
+  .srch .lab { color: var(--mut); font-size: 12.5px; }
+  .pill.rep { background: #e6effa; color: #1d4f91; }
+  .pill.bnc { background: #fdecea; color: #8a1c13; }
+  .pill.lc { background: var(--o4); color: #fff; }
+  .fiche { border: 2px solid var(--o3); }
+  .vars { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; align-items: center; }
+  .vars button { border: 1px dashed var(--o3); background: #fff; color: var(--o5); border-radius: 12px; padding: 2px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .vars button:hover { background: var(--o1); }
+  .tplc { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
+  .tplc:first-child { border-top: 0; }
+  .sec { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .sec h3 { margin: 0 0 6px; font-size: 14px; }
+  .rowf { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .rowf input[type=text], .rowf input[type=password], .rowf input[type=number], .rowf select, .rowf input[type=datetime-local] { font: inherit; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; min-width: 0; }
+  .vtab { width: 100%; font-size: 13px; }
+  .vtab td { padding: 6px 8px; }
   .offbar { background: #fff4e5; border: 1px solid var(--o3); color: var(--o5); border-radius: 10px; padding: 9px 14px; margin: 0 0 14px; font-size: 14px; font-weight: 600; }
   .obx .row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
   .obx .row:first-of-type { border-top: 0; }
@@ -164,19 +190,13 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#cf8933"/><path d="M9 16.5l4.8 4.8L23.5 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Ricochet
     </div>
-    <nav>
-      <button id="nav-home" class="on" data-v="home">Accueil</button>
-      <button id="nav-ecrire" data-v="ecrire">Écrire</button>
-      <button id="nav-mails" data-v="mails">Courriels</button>
-      <button id="nav-relance" data-v="relance">Relances</button>
-      <button id="nav-camp" data-v="camp">Campagne</button>
-      <button id="nav-params" data-v="params">Paramètres</button>
-    </nav>
+    <nav id="nav"></nav>
     <div class="sp"></div>
     <span class="upd" id="upd"></span>
     <button class="btn ghost hide" id="lockbtn" title="Verrouille l’interface sur cet appareil">Verrouiller</button>
     <button class="btn" id="refresh" title="Lance une synchronisation avec le serveur puis recharge">Actualiser</button>
   </div>
+  <div class="subbar" id="subnav"></div>
 </header>
 
 <main>
@@ -226,30 +246,52 @@
 
   <section id="v-mails" class="hide">
     <h1>Suivi des courriels</h1>
-    <div class="tools">
-      <input type="search" id="q" placeholder="Rechercher (objet, destinataire, expéditeur)…">
-      <select id="period-mails"></select>
-      <select id="f-from"><option value="">Tous les expéditeurs</option></select>
-      <select id="f-type">
-        <option value="">Tous les types</option>
-        <option value="simple">Envois simples</option>
-        <option value="multi">Copies individuelles</option>
-        <option value="camp">Campagnes</option>
-      </select>
-      <select id="f-sort">
-        <option value="new">Plus récents</option>
-        <option value="old">Plus anciens</option>
-        <option value="act">Plus d'activité</option>
-      </select>
-      <label class="chk"><input type="checkbox" id="cmp"> Comparer avec Mailsuite</label>
-      <div class="sp"></div>
-      <button class="btn ghost" id="csv">Télécharger le CSV</button>
+    <div class="srch">
+      <div class="tools">
+        <input type="search" id="q" placeholder="Rechercher (objet, destinataire, expéditeur, pièce jointe)…" style="flex:1;min-width:220px">
+        <input type="search" id="f-rcp" placeholder="Destinataire…" style="min-width:170px">
+        <select id="f-from"><option value="">Tous les expéditeurs</option></select>
+        <select id="f-type">
+          <option value="">Tous les types</option>
+          <option value="simple">Envois simples</option>
+          <option value="multi">Copies individuelles</option>
+          <option value="camp">Campagnes</option>
+        </select>
+      </div>
+      <div class="tools">
+        <select id="period-mails"></select>
+        <span class="lab">ou du</span><input type="date" id="f-d1" class="in"><span class="lab">au</span><input type="date" id="f-d2" class="in">
+        <input type="search" id="f-url" placeholder="Lien cliqué contenant…" style="min-width:170px">
+        <label class="chk">Ouvertures ≥ <input type="number" id="f-minop" min="0" value="0" class="in" style="width:70px"></label>
+      </div>
+      <div class="tools" style="margin-bottom:0">
+        <select id="f-extra">
+          <option value="">Tous les cas</option>
+          <option value="noclick">Sans clic</option>
+          <option value="norep">Sans réponse</option>
+          <option value="cold">Sans lecture ni réponse</option>
+        </select>
+        <select id="f-pj"><option value="">Avec ou sans pièce jointe</option><option value="yes">Avec pièce jointe</option><option value="no">Sans pièce jointe</option></select>
+        <select id="f-sort">
+          <option value="new">Plus récents</option>
+          <option value="old">Plus anciens</option>
+          <option value="act">Plus d'activité</option>
+        </select>
+        <label class="chk" id="cmp-w"><input type="checkbox" id="cmp"> Comparer avec Mailsuite</label>
+        <button class="btn ghost" id="f-reset" type="button">Effacer les filtres</button>
+        <div class="sp"></div>
+        <span class="mut" id="f-count"></span>
+        <button class="btn ghost" id="cert-lot" type="button" title="Un seul PDF avec un certificat par courriel de la liste (40 au maximum)">Certificats PDF de la liste</button>
+        <button class="btn ghost" id="csv">Télécharger le CSV</button>
+      </div>
     </div>
     <div class="tabs" id="tabs">
       <button data-f="all" class="on">Tous <span class="n" id="n-all">0</span></button>
       <button data-f="read">Lus <span class="n" id="n-read">0</span></button>
       <button data-f="unread">Non lus <span class="n" id="n-unread">0</span></button>
       <button data-f="click">Avec clic <span class="n" id="n-click">0</span></button>
+      <button data-f="rep">Répondus <span class="n" id="n-rep">0</span></button>
+      <button data-f="bnc">Rebonds <span class="n" id="n-bnc">0</span></button>
     </div>
     <div class="card" style="padding:6px 8px">
       <table>
@@ -259,6 +301,29 @@
       <div class="empty hide" id="none">Aucun courriel pour ces critères.</div>
     </div>
     <p class="mut">Un courriel est « lu » quand au moins une ouverture réelle ou un clic réel a été détecté. Les chargements automatiques juste après l'envoi et tes propres lectures dans Gmail sont écartés.</p>
+  </section>
+
+  <section id="v-rcp" class="hide">
+    <h1>Destinataires</h1>
+    <div class="tools">
+      <input type="search" id="rc-q" placeholder="Rechercher un nom ou une adresse…" style="flex:1;min-width:220px">
+      <select id="rc-sort">
+        <option value="last">Dernier envoi</option>
+        <option value="sent">Plus de courriels envoyés</option>
+        <option value="read">Plus de lectures</option>
+        <option value="cold">Jamais de lecture</option>
+        <option value="rep">Plus de réponses</option>
+        <option value="bnc">Rebonds en premier</option>
+        <option value="az">Ordre alphabétique</option>
+      </select>
+      <span class="mut" id="rc-count"></span>
+    </div>
+    <div id="rc-fiche"></div>
+    <div class="card" style="padding:6px 8px">
+      <table><thead><tr><th>Destinataire</th><th>Envoyés</th><th>Lus</th><th>Clics</th><th>Réponses</th><th>Dernier envoi</th></tr></thead><tbody id="rc-tb"></tbody></table>
+      <div class="empty hide" id="rc-none">Aucun destinataire pour ces critères.</div>
+    </div>
+    <p class="mut">Les lectures, clics et réponses ne sont attribués à une personne que pour les courriels qui n'ont qu'un seul destinataire (ou les copies individuelles). Pour un courriel envoyé à plusieurs en un seul exemplaire, la colonne « partagé » le signale.</p>
   </section>
 
   <section id="v-relance" class="hide">
@@ -293,6 +358,7 @@
     <h1>Écrire</h1>
     <div class="gridw">
       <div class="card">
+        <div class="fld"><label for="e-tpl">Modèle</label><select id="e-tpl"><option value="">(aucun)</option></select></div>
         <div class="fld"><label for="e-from">De</label><select id="e-from"></select></div>
         <div class="fld"><label for="e-to">À</label><input type="text" id="e-to" autocomplete="off" placeholder="adresse@exemple.fr, autre@exemple.fr" inputmode="email"><button class="lnk" id="e-ccb" type="button">Cc / Cci</button><div class="sug hide" id="s-e-to"></div></div>
         <div id="e-ccbox" class="hide">
@@ -302,9 +368,12 @@
         <p class="mut" id="e-cnote" style="margin:-4px 0 10px 62px;font-size:12px"></p>
         <div class="fld"><label for="e-sub">Objet</label><input type="text" id="e-sub" autocomplete="off"></div>
         <textarea id="e-body" spellcheck="true" style="min-height:280px" placeholder="Ton message… (les adresses web deviennent des liens cliquables)"></textarea>
+        <div class="vars" id="e-vars"></div>
+        <div class="rowf"><input type="text" id="e-tpl-name" placeholder="Nom pour enregistrer ce message comme modèle" style="flex:1"><button class="btn ghost" id="e-tpl-save" type="button">Enregistrer comme modèle</button></div>
         <label class="chk" style="margin-top:10px"><input type="checkbox" id="e-sig" checked> Ajouter la signature de l'adresse choisie</label>
         <div class="sigprev" id="e-sigprev"></div>
         <div style="margin-top:12px"><label class="btn ghost" style="display:inline-block">Joindre un fichier<input type="file" id="e-file" multiple hidden></label> <span class="mut">10 Mo au total</span></div>
+        <div class="mut" style="margin-top:6px;font-size:12px">« En lien suivi » : le fichier est déposé dans ton Drive et le message contient un lien. Tu sais qui l'a ouvert, et la personne n'a pas besoin de l'enregistrer (lien valable 90 jours).</div>
         <div class="attl" id="e-attl"></div>
       </div>
       <div class="card">
@@ -313,6 +382,9 @@
         <label class="opt"><input type="checkbox" id="e-clicks" checked><div><b>Suivre les clics</b><span>Les liens du message passent par Ricochet ; un clic compte comme une lecture.</span></div></label>
         <label class="opt"><input type="checkbox" id="e-indiv"><div><b>Une copie par destinataire</b><span>À partir de 2 destinataires : chacun reçoit son propre message, pour savoir précisément qui a lu. Les destinataires ne se voient pas entre eux.</span></div></label>
         <label class="opt" id="e-footerw"><input type="checkbox" id="e-footer" disabled><div><b>Ajouter « Message adressé à… »</b><span>Seulement avec les copies individuelles : rappelle aux lecteurs qui l'a reçu.</span></div></label>
+        <label class="opt"><input type="checkbox" id="e-moi"><div><b>Ignorer mes propres lectures et clics</b><span>Pour un test ou un envoi à toi-même : rien ne sera compté.</span></div></label>
+        <label class="opt"><input type="checkbox" id="e-sched"><div><b>Programmer l'envoi</b><span>Choisis le jour et l'heure ; Google l'envoie à ta place (à 5 minutes près).</span></div></label>
+        <div id="e-schedw" class="hide" style="margin:0 0 8px"><input type="datetime-local" id="e-when" class="in"></div>
         <p class="mut" id="e-count" style="margin:12px 0 0"></p>
         <div class="tools" style="margin-top:14px">
           <button class="btn" id="e-send">Envoyer</button>
@@ -325,10 +397,55 @@
     </div>
   </section>
 
-  <section id="v-params" class="hide">
-    <h1>Paramètres</h1>
-    <div class="card" style="max-width:560px">
-      <h2>Rapport quotidien par e-mail</h2>
+  <section id="v-sched" class="hide">
+    <h1>Envois programmés</h1>
+    <div class="card">
+      <p class="mut" style="margin-top:0">Écris un message dans <b>Rédiger</b>, coche « Programmer l'envoi », choisis le jour et l'heure. Google déclenche l'envoi dans les 5 minutes qui suivent l'heure choisie ; ton ordinateur peut être éteint. Un échec t'est signalé par e-mail.</p>
+      <div id="sc-list"></div>
+    </div>
+  </section>
+
+  <section id="v-tpl" class="hide">
+    <h1>Modèles de messages</h1>
+    <div class="gridw">
+      <div class="card"><div id="tp-list"></div></div>
+      <div class="card">
+        <h2 id="tp-title">Nouveau modèle</h2>
+        <div class="rowf"><input type="text" id="tp-nom" placeholder="Nom du modèle" style="flex:1"></div>
+        <div class="rowf"><input type="text" id="tp-obj" placeholder="Objet (facultatif)" style="flex:1"></div>
+        <textarea id="tp-body" style="min-height:220px" placeholder="Texte du modèle…"></textarea>
+        <div class="vars" id="tp-vars"></div>
+        <div class="tools" style="margin-top:12px">
+          <button class="btn" id="tp-save">Enregistrer</button>
+          <button class="btn ghost" id="tp-new">Nouveau</button>
+        </div>
+        <div id="tp-msg"></div>
+        <p class="mut">Variables : {{prénom}}, {{nom}}, {{email}}, {{date}}. Avec une valeur de secours : {{prénom|cher collègue}}. Elles se remplissent pour chaque destinataire d'une copie individuelle, ou pour un destinataire unique.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-pset" class="hide">
+    <h1>Envoi et suivi</h1>
+    <div class="card" style="max-width:640px">
+      <h2>Réglages par défaut d'un nouveau message</h2>
+      <label class="opt"><input type="checkbox" id="pf-opens"><div><b>Suivre les ouvertures</b><span>Pixel invisible.</span></div></label>
+      <label class="opt"><input type="checkbox" id="pf-clicks"><div><b>Suivre les clics</b><span>Les liens passent par Ricochet.</span></div></label>
+      <label class="opt"><input type="checkbox" id="pf-indiv"><div><b>Une copie par destinataire</b><span>Coché d'office quand il y a plusieurs destinataires.</span></div></label>
+      <label class="opt"><input type="checkbox" id="pf-sig"><div><b>Ajouter la signature</b><span>Celle de l'adresse d'expédition choisie.</span></div></label>
+      <label class="opt"><input type="checkbox" id="pf-footer"><div><b>Ajouter « Message adressé à… »</b><span>Avec les copies individuelles.</span></div></label>
+      <div class="rowf"><label for="pf-rel">Relances : proposer les courriels sans lecture depuis</label>
+        <select id="pf-rel"><option value="1">1 jour</option><option value="2">2 jours</option><option value="3">3 jours</option><option value="5">5 jours</option><option value="7">7 jours</option><option value="14">14 jours</option></select></div>
+      <label class="opt"><input type="checkbox" id="pf-ms"><div><b>Afficher la comparaison avec Mailsuite</b><span>Colonne et case à cocher dans Courriels. À décocher quand tu auras résilié Mailsuite.</span></div></label>
+      <div class="tools" style="margin-top:12px"><button class="btn" id="pf-save">Enregistrer</button></div>
+      <div id="pf-msg"></div>
+    </div>
+  </section>
+
+  <section id="v-prap" class="hide">
+    <h1>Rapports par e-mail</h1>
+    <div class="card" style="max-width:640px">
+      <h2>Rapport quotidien</h2>
       <p class="mut">Un récapitulatif de la veille (envoyés, lus, clics, courriels à relancer), envoyé à ta propre adresse Gmail.</p>
       <label class="chk" style="margin:10px 0"><input type="checkbox" id="p-actif"> Recevoir le rapport chaque jour</label>
       <div class="tools"><label class="chk">Heure d'envoi
@@ -340,16 +457,47 @@
       </div>
       <div id="p-msg"></div>
     </div>
-    <div class="card" style="max-width:560px;margin-top:16px">
+    <div class="card" style="max-width:640px;margin-top:16px">
+      <h2>Rapport hebdomadaire des courriels sans lecture</h2>
+      <p class="mut">Chaque semaine, la liste des courriels restés sans lecture ni réponse depuis quelques jours, avec les adresses en échec. Rien n'est relancé tout seul : tu relances toi-même depuis l'onglet Relances.</p>
+      <label class="chk" style="margin:10px 0"><input type="checkbox" id="ph-actif"> Recevoir le rapport chaque semaine</label>
+      <div class="rowf">
+        <select id="ph-jour"><option value="1">le lundi</option><option value="2">le mardi</option><option value="3">le mercredi</option><option value="4">le jeudi</option><option value="5">le vendredi</option><option value="6">le samedi</option><option value="7">le dimanche</option></select>
+        <span class="mut">à l'heure du rapport quotidien ; courriels sans lecture depuis</span>
+        <select id="ph-jours"><option value="2">2 jours</option><option value="3">3 jours</option><option value="5">5 jours</option><option value="7">7 jours</option><option value="14">14 jours</option></select>
+      </div>
+      <div class="tools">
+        <button class="btn" id="ph-save">Enregistrer</button>
+        <button class="btn ghost" id="ph-test">Envoyer le rapport maintenant</button>
+      </div>
+      <div id="ph-msg"></div>
+    </div>
+  </section>
+
+  <section id="v-pacc" class="hide">
+    <h1>Accès et appareil</h1>
+    <div class="card" style="max-width:640px">
       <h2>Verrou d'accès</h2>
       <p class="mut" id="p-lock-txt"></p>
       <div class="tools">
         <button class="btn ghost hide" id="p-lock-now">Verrouiller maintenant</button>
         <button class="btn ghost hide" id="p-lock-forget">Oublier cet appareil</button>
       </div>
-      <p class="mut">L'identifiant, le mot de passe et le PIN se définissent dans le Sheet : menu Ricochet &gt; Verrou d'accès.</p>
+      <div id="vk-box" class="hide">
+        <div class="sec">
+          <h3>Confirmer qu'il s'agit bien de toi</h3>
+          <p class="mut" style="margin:0">Chaque changement demande l'identifiant et le mot de passe actuels.</p>
+          <div class="rowf"><input type="text" id="vk-user" placeholder="Identifiant" autocomplete="off"><input type="password" id="vk-pwd" placeholder="Mot de passe actuel" autocomplete="off"></div>
+        </div>
+        <div class="sec"><h3>Changer le PIN</h3><div class="rowf"><input type="password" id="vk-pin" placeholder="Nouveau PIN (4 à 12 caractères)" autocomplete="new-password"><button class="btn ghost" data-vk="pin">Changer le PIN</button></div></div>
+        <div class="sec"><h3>Changer le mot de passe</h3><div class="rowf"><input type="password" id="vk-new" placeholder="Nouveau mot de passe (8 caractères minimum)" autocomplete="new-password"><button class="btn ghost" data-vk="mdp">Changer le mot de passe</button></div></div>
+        <div class="sec"><h3>Durée de validité du PIN</h3><div class="rowf"><input type="number" id="vk-days" min="1" max="60" style="width:90px"> <span class="mut">jours (1 à 60) avant de redemander l'identifiant sur un appareil</span><button class="btn ghost" data-vk="duree">Enregistrer</button></div></div>
+        <div class="sec"><h3>Fermer toutes les sessions</h3><div class="rowf"><span class="mut" id="vk-dev"></span><button class="btn ghost" data-vk="fermer">Tout déconnecter</button></div></div>
+        <div id="vk-msg"></div>
+      </div>
+      <p class="mut">Le verrou se crée ou se désactive depuis le Sheet (menu Ricochet &gt; Verrou d'accès), par sécurité.</p>
     </div>
-    <div class="card hide" id="p-pwa" style="max-width:560px;margin-top:16px">
+    <div class="card hide" id="p-pwa" style="max-width:640px;margin-top:16px">
       <h2>Appli hors ligne</h2>
       <p class="mut" id="p-pwa-txt"></p>
       <div class="tools">
@@ -362,6 +510,7 @@
   <section id="v-camp" class="hide">
     <h1>Campagne</h1>
     <div id="c-body"></div>
+    <div id="c-cfg"></div>
   </section>
 </main>
 <div id="lock" class="lockov">
@@ -401,7 +550,7 @@
     try { localStorage.setItem('ricochet.dt', AUTH.dt || ''); } catch (e) { }
     try { sessionStorage.setItem('ricochet.st', AUTH.st || ''); } catch (e) { }
   }
-  var GSN = ['ricochetData', 'ricochetSync', 'ricochetEcrireInit', 'ricochetContacts', 'ricochetEnvoyer', 'ricochetRelance', 'ricochetRelanceMulti', 'ricochetSetRelanceModele', 'ricochetSetParams', 'ricochetResumeMaintenant', 'ricochetCampagne', 'ricochetCertificat'];
+  var GSN = ['ricochetData', 'ricochetSync', 'ricochetEcrireInit', 'ricochetContacts', 'ricochetEnvoyer', 'ricochetRelance', 'ricochetRelanceMulti', 'ricochetSetRelanceModele', 'ricochetSetParams', 'ricochetResumeMaintenant', 'ricochetCampagne', 'ricochetCertificat', 'ricochetCertificats', 'ricochetIgnorer', 'ricochetModeleSave', 'ricochetModeleDel', 'ricochetProgrammer', 'ricochetProgrammeAnnuler', 'ricochetSetPrefs', 'ricochetRapportHebdoMaintenant', 'ricochetCampagneCfg', 'ricochetCampagneSave', 'ricochetCampagneDest', 'ricochetCampagneVerif', 'ricochetVerrouInfo', 'ricochetVerrouSet'];
   function isAuthErr(e) { return /(^|[^A-Za-z])AUTH([^A-Za-z]|$)/.test(String(e && e.message ? e.message : e)); }
   // Enveloppe de google.script.run : ajoute le jeton de session en premier argument et verrouille l'écran si le serveur répond « AUTH »
   function mkGS(ok, ko) {
@@ -528,18 +677,38 @@
   function initial(a) { var c = who(a).charAt(0); return c ? c.toUpperCase() : '?'; }
   function short(u, n) { u = String(u).replace(/^https?:\/\/(www\.)?/i, ''); return u.length > n ? u.slice(0, n - 1) + '…' : u; }
 
-  function isRead(m) { return m.opens > 0 || m.clicks > 0; }
+  function isRead(m) { return !m.moi && (m.opens > 0 || m.clicks > 0); }
   function kind(m) { return /^camp-/.test(m.group) ? 'camp' : m.group ? 'multi' : 'simple'; }
   function inPeriod(m, days) { return !days || m.sent >= D.now - days * 86400000; }
 
+  function dayMs(v, end) { if (!v) return 0; var p = v.split('-'); if (p.length < 3) return 0; return new Date(+p[0], +p[1] - 1, +p[2]).getTime() + (end ? 86400000 : 0); }
+  function resetFilters() {
+    ['q', 'f-rcp', 'f-url', 'f-d1', 'f-d2'].forEach(function (id) { $(id).value = ''; });
+    ['f-from', 'f-type', 'f-extra', 'f-pj'].forEach(function (id) { $(id).value = ''; });
+    $('f-minop').value = '0'; $('f-sort').value = 'new'; $('period-mails').value = '30';
+    S.filter = 'all'; document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x.dataset.f === 'all'); });
+  }
   function filtered(days) {
-    var q = $('q').value.trim().toLowerCase(), fr = $('f-from').value, ty = $('f-type').value, so = $('f-sort').value;
+    var toks = eNorm($('q').value.trim()).split(/\s+/).filter(String), fr = $('f-from').value, ty = $('f-type').value, so = $('f-sort').value;
+    var rc = eNorm($('f-rcp').value.trim()), ur = $('f-url').value.trim().toLowerCase(), minop = parseInt($('f-minop').value, 10) || 0;
+    var ex = $('f-extra').value, pj = $('f-pj').value, d1 = dayMs($('f-d1').value, false), d2 = dayMs($('f-d2').value, true);
+    var urls = {};
+    if (ur) D.clicks.forEach(function (c) { if (String(c[2]).toLowerCase().indexOf(ur) >= 0) urls[c[1]] = 1; });
     var list = D.mails.filter(function (m) {
-      if (!inPeriod(m, days)) return false;
+      if (d1 || d2) { if (d1 && m.sent < d1) return false; if (d2 && m.sent >= d2) return false; }
+      else if (!inPeriod(m, days)) return false;
       if (fr && who(m.from).toLowerCase() !== fr) return false;
       if (ty && kind(m) !== ty) return false;
-      if (!q) return true;
-      return (m.subject + ' ' + m.to.join(' ') + ' ' + m.from).toLowerCase().indexOf(q) >= 0;
+      if (rc && eNorm(m.to.join(' ')).indexOf(rc) < 0) return false;
+      if (ur && !urls[m.id]) return false;
+      if (minop && m.opens < minop) return false;
+      if (pj === 'yes' && !m.pj) return false;
+      if (pj === 'no' && m.pj) return false;
+      if (ex === 'noclick' && m.clicks > 0) return false;
+      if (ex === 'norep' && m.rep) return false;
+      if (ex === 'cold' && (isRead(m) || m.rep)) return false;
+      if (toks.length) { var hay = eNorm(m.subject + ' ' + m.to.join(' ') + ' ' + m.from + ' ' + (m.pj || '')); for (var i = 0; i < toks.length; i++) if (hay.indexOf(toks[i]) < 0) return false; }
+      return true;
     });
     var act = function (m) { return m.opens + m.clicks * 2; };
     list.sort(function (a, b) { return so === 'old' ? a.sent - b.sent : so === 'act' ? (act(b) - act(a)) || (b.sent - a.sent) : b.sent - a.sent; });
@@ -659,8 +828,11 @@
     var days = +$('period-mails').value;
     var all = filtered(days);
     var read = all.filter(isRead), unread = all.filter(function (m) { return !isRead(m); }), cl = all.filter(function (m) { return m.clicks > 0; });
-    $('n-all').textContent = all.length; $('n-read').textContent = read.length; $('n-unread').textContent = unread.length; $('n-click').textContent = cl.length;
-    var list = S.filter === 'read' ? read : S.filter === 'unread' ? unread : S.filter === 'click' ? cl : all;
+    var reps = all.filter(function (m) { return m.rep; }), bncs = all.filter(function (m) { return m.bnc; });
+    $('n-all').textContent = all.length; $('n-read').textContent = read.length; $('n-unread').textContent = unread.length; $('n-click').textContent = cl.length; $('n-rep').textContent = reps.length; $('n-bnc').textContent = bncs.length;
+    var list = S.filter === 'read' ? read : S.filter === 'unread' ? unread : S.filter === 'click' ? cl : S.filter === 'rep' ? reps : S.filter === 'bnc' ? bncs : all;
+    $('f-count').textContent = list.length + ' courriel' + (list.length > 1 ? 's' : '');
+    S.listIds = list.map(function (m) { return m.id; });
     var cmp = $('cmp').checked;
     Array.prototype.forEach.call(document.querySelectorAll('.cmpcol'), function (e) { e.classList.toggle('hide', !cmp); });
     var lastOpen = {};
@@ -671,8 +843,11 @@
       if (m.opens > 0) act += '<b>' + m.opens + ' ouverture' + (m.opens > 1 ? 's' : '') + '</b><div class="mut">Dernière : ' + esc(fdate(lastOpen[m.id] || m.first)) + '</div>';
       if (m.clicks > 0) act += '<div><b>' + m.clicks + ' clic' + (m.clicks > 1 ? 's' : '') + '</b></div>';
       if (!act) act = '<span class="mut">Aucune activité</span>';
-      var pill = isRead(m) ? '<span class="pill read">✅ Lu</span>' : '<span class="pill sent">⏳ Envoyé</span>';
+      var pill = isRead(m) ? '<span class="pill read">✅ Lu' + (m.opens === 0 ? ' (par clic)' : '') + '</span>' : '<span class="pill sent">⏳ Envoyé</span>';
       if (m.clicks > 0) pill += ' <span class="pill click">🔗 Clic</span>';
+      if (m.rep) pill += ' <span class="pill rep">↩ Répondu</span>';
+      if (m.bnc) pill += ' <span class="pill bnc">⚠ Rebond</span>';
+      if (m.moi) pill += ' <span class="pill sent" title="Tes lectures et clics ne comptent pas pour ce courriel">Mes lectures ignorées</span>';
       var msCell = '<td class="cmpcol' + (cmp ? '' : ' hide') + '">' + (m.ms === 'OUI' ? '<span class="ms ok">✔✔ lu</span>' : m.ms === 'NON' ? '<span class="ms no">✔ non lu</span>' : '<span class="ms q">?</span>') + '</td>';
       var g = groupOf(m);
       var gb = g ? '<div class="mut" title="Envoi en copies individuelles">' + (kind(m) === 'camp' ? 'Campagne' : 'Envoi groupé') + ' · ' + g.filter(isRead).length + '/' + g.length + ' lus</div>' : '';
@@ -692,6 +867,8 @@
     var link = m.thread ? '<a class="btn ghost" href="https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(m.thread) + '" style="text-decoration:none">Ouvrir dans Gmail</a>' : '';
     var rel = (!isRead(m) && m.thread) ? '<button class="btn" data-relance="' + esc(m.id) + '">' + (m.relance ? 'Nouveau brouillon de relance' : 'Préparer une relance') + '</button>' : '';
     var cert = '<button class="btn ghost" data-cert="' + esc(m.id) + '">Certificat PDF</button>';
+    var ign = '<label class="chk" style="margin-top:10px"><input type="checkbox" data-moi="' + esc(m.id) + '"' + (m.moi ? ' checked' : '') + '> Ignorer mes clics et mes ouvertures sur ce courriel (test, envoi à moi-même)' + (m.moi ? ' · ' + (m.rawO || 0) + ' ouverture(s) et ' + (m.rawC || 0) + ' clic(s) écartés' : '') + '</label>';
+    var repi = (m.rep ? '<div class="mut">Réponse reçue le ' + esc(fdate(m.rep)) + '.</div>' : '') + (m.bnc ? '<div class="mut" style="color:#8a1c13">Échec de remise le ' + esc(fdate(m.bnc)) + (m.bnca ? ' : ' + esc(m.bnca) : '') + '.</div>' : '') + (m.pj ? '<div class="mut">Pièces jointes : ' + esc(m.pj) + '</div>' : '');
     var relInfo = m.relance ? '<div class="mut">Brouillon de relance préparé le ' + esc(fdate(m.relance)) + '.</div>' : '';
     var vd = m.verdict ? '<div class="mut">Comparaison : <b>' + esc(m.verdict) + '</b></div>' : '';
     var g = groupOf(m), gl = '';
@@ -701,7 +878,7 @@
       }).join('') + (g.length > 40 ? '<li class="mut">… et ' + (g.length - 40) + ' autres</li>' : '') + '</ul>';
     }
     var note = (!g && m.to.length > 1) ? '<div class="note">Plusieurs destinataires : le suivi indique que le courriel a été lu, mais pas par lequel d\u2019entre eux.</div>' : '';
-    return '<tr class="det"><td colspan="' + (cmp ? 5 : 4) + '"><h3>Ouvertures détectées (' + ops.length + ')</h3><ul>' + li + '</ul>' + cl + '<div class="mut">Lectures écartées : ' + m.ignored + ' (chargements automatiques et lectures par l\u2019expéditeur)</div>' + vd + gl + '<div class="mut">De : ' + esc(m.from) + '</div>' + relInfo + note + '<div class="acts">' + cert + link + rel + '</div></td></tr>';
+    return '<tr class="det"><td colspan="' + (cmp ? 5 : 4) + '"><h3>Ouvertures détectées (' + ops.length + ')</h3><ul>' + li + '</ul>' + cl + '<div class="mut">Lectures écartées : ' + m.ignored + ' (chargements automatiques et lectures par l\u2019expéditeur)</div>' + vd + gl + '<div class="mut">De : ' + esc(m.from) + '</div>' + repi + relInfo + note + ign + '<div class="acts">' + cert + link + rel + '</div></td></tr>';
   }
 
   function flash(msg) {
@@ -712,9 +889,26 @@
   // Certificat de suivi en PDF (généré par le script, téléchargé ici)
   function certificat(id, btn) {
     var old = btn.textContent; btn.disabled = true; btn.textContent = 'Création du PDF…';
-    var fin = function (msg) { btn.disabled = false; btn.textContent = old; if (msg) flash(msg); };
+    var fini = false, tmr = null;
+    var fin = function (msg) { if (fini) return; fini = true; clearTimeout(tmr); btn.disabled = false; btn.textContent = old; if (msg) flash(msg); };
+    // Repli : version imprimable (le navigateur l'enregistre en PDF) si la conversion du serveur échoue ou tarde trop
+    var repli = function (raison) {
+      if (fini) return; fini = true; clearTimeout(tmr);
+      btn.textContent = 'Version imprimable…';
+      GS.withSuccessHandler(function (r) {
+        btn.disabled = false; btn.textContent = old;
+        if (!r || !r.ok || !r.html) { flash('Échec : ' + ((r && r.error) || raison)); return; }
+        var w = window.open('', '_blank');
+        if (!w) { flash('Le navigateur a bloqué la fenêtre : autorise les fenêtres pour cette page.'); return; }
+        w.document.open(); w.document.write(r.html); w.document.close(); w.document.title = (r.name || 'certificat').replace(/\.pdf$/, '');
+        setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* l'utilisateur imprime lui-même */ } }, 600);
+        flash('PDF indisponible sur le serveur : choisis « Enregistrer au format PDF » dans la fenêtre d\u2019impression.');
+      }).withFailureHandler(function (e) { btn.disabled = false; btn.textContent = old; flash('Échec : ' + raison); }).ricochetCertificat(id, true);
+    };
+    tmr = setTimeout(function () { repli('délai dépassé'); }, 60000);
     GS.withSuccessHandler(function (r) {
-      if (!r || !r.ok) { fin('Échec : ' + ((r && r.error) || 'réponse vide')); return; }
+      if (fini) return;
+      if (!r || !r.ok) { repli((r && r.error) || 'réponse vide'); return; }
       try {
         var bin = atob(r.b64), arr = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -723,8 +917,8 @@
         a.download = r.name || 'certificat-ricochet.pdf';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         fin('');
-      } catch (e) { fin('Échec du téléchargement : ' + (e && e.message ? e.message : e)); }
-    }).withFailureHandler(function (e) { fin('Échec : ' + (e && e.message ? e.message : e)); }).ricochetCertificat(id);
+      } catch (e) { repli('téléchargement impossible : ' + (e && e.message ? e.message : e)); }
+    }).withFailureHandler(function (e) { repli(e && e.message ? e.message : String(e)); }).ricochetCertificat(id);
   }
 
   function csv() {
@@ -743,7 +937,7 @@
     var d = +$('r-days').value, hide = $('r-hide').checked, nc = $('r-camp').checked;
     return D.mails.filter(function (m) {
       var age = D.now - m.sent;
-      if (isRead(m) || !m.thread) return false;
+      if (isRead(m) || !m.thread || m.rep || m.bnc) return false;
       if (age < d * 86400000 || age > 60 * 86400000) return false;
       if (hide && m.relance) return false;
       if (nc && kind(m) === 'camp') return false;
@@ -781,7 +975,7 @@
       '<div class="progress"><i style="width:' + pct + '%"></i></div><div class="mut">' + pct + ' % envoyés · limite ' + c.limite + ' envois par jour, la suite part chaque matin vers 8 h</div>' +
       '<div class="tools" style="margin-top:16px"><button class="btn" data-camp="lancer">' + (c.etat === 'En cours' ? 'Envoyer un lot maintenant' : 'Lancer ou reprendre') + '</button>' +
       (c.etat === 'En cours' ? '<button class="btn ghost" data-camp="arreter">Arrêter</button>' : '') + '</div><div id="c-msg">' + (S.cmsg || '') + '</div></div>' +
-      '<p class="mut">L\u2019objet, le message et la liste se modifient dans le Google Sheet (feuilles « Campagne » et « Destinataires »). Chaque message contient un lien de désinscription ; les personnes désinscrites ne reçoivent plus rien.</p>';
+      '<p class="mut">Chaque message contient un lien de désinscription ; les personnes désinscrites ne reçoivent plus rien.</p>';
   }
   function confirmBox(txt, yes) {
     $('m-txt').textContent = txt; $('modal').classList.remove('hide');
@@ -800,17 +994,6 @@
   }
 
   /* ───────── Paramètres ───────── */
-  function renderParams() {
-    var sel = $('p-heure');
-    if (!sel.options.length) for (var i = 0; i < 24; i++) { var o = document.createElement('option'); o.value = i; o.textContent = two(i) + ' h 00'; sel.appendChild(o); }
-    if (S.pdirty) return;
-    var p = D.params || { actif: false, heure: 8 };
-    $('p-actif').checked = !!p.actif; sel.value = String(p.heure);
-    renderLockCard();
-    var P = window.RicochetPWA;
-    $('p-pwa').classList.toggle('hide', !P);
-    if (P) $('p-pwa-txt').textContent = P.demo ? 'Mode démo : les données sont fictives et rien n\u2019est envoyé.' : 'Cette appli garde une copie des dernières données sur cet appareil pour les consulter sans réseau. Les messages écrits hors ligne partent au retour du réseau.';
-  }
   function renderLockCard() {
     $('p-lock-txt').textContent = AUTH.on ? 'Verrou actif : identifiant et mot de passe à la première ouverture, puis PIN sur cet appareil.' : 'Verrou non défini : l\u2019interface s\u2019ouvre sans identifiant pour qui connaît l\u2019adresse complète.';
     $('p-lock-now').classList.toggle('hide', !AUTH.on); $('p-lock-forget').classList.toggle('hide', !AUTH.on);
@@ -916,7 +1099,7 @@
   function renderAtts() {
     var tot = E.atts.reduce(function (n, f) { return n + f.size; }, 0);
     $('e-attl').innerHTML = E.atts.map(function (f, i) {
-      return '<span class="chip">' + esc(f.name) + ' · ' + (f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(f.size / 1024)) + ' Ko') + ' <a href="#" data-rm="' + i + '" style="text-decoration:none">✕</a></span>';
+      return '<span class="chip">' + esc(f.name) + ' · ' + (f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(f.size / 1024)) + ' Ko') + ' <label class="mut" style="cursor:pointer"><input type="checkbox" data-lien="' + i + '"' + (f.lien ? ' checked' : '') + '> en lien suivi</label> <a href="#" data-rm="' + i + '" style="text-decoration:none">✕</a></span>';
     }).join('');
     if (tot > 10 * 1048576) eMsg(false, 'Pièces jointes trop lourdes (' + (tot / 1048576).toFixed(1) + ' Mo, maximum 10 Mo).');
   }
@@ -936,7 +1119,7 @@
   function readFile(f) {
     return new Promise(function (res, rej) {
       var r = new FileReader();
-      r.onload = function () { res({ name: f.name, type: f.type || 'application/octet-stream', data: String(r.result).split(',')[1] || '' }); };
+      r.onload = function () { res({ name: f.name, type: f.type || 'application/octet-stream', lien: !!f.lien, data: String(r.result).split(',')[1] || '' }); };
       r.onerror = function () { rej(new Error('lecture impossible : ' + f.name)); };
       r.readAsDataURL(f);
     });
@@ -944,7 +1127,7 @@
   function eBusy(on, essai) {
     E.busy = on;
     $('e-send').disabled = on; $('e-test').disabled = on;
-    $('e-send').textContent = on && !essai ? 'Envoi…' : 'Envoyer';
+    $('e-send').textContent = on && !essai ? 'Envoi…' : ($('e-sched') && $('e-sched').checked ? 'Programmer' : 'Envoyer');
     $('e-test').textContent = on && essai ? 'Envoi…' : 'M\u2019envoyer un essai';
   }
   function eSend(essai) {
@@ -960,12 +1143,29 @@
     var req = {
       essai: essai, from: $('e-from').value, fromName: (E.from.filter(function (f) { return f.email === $('e-from').value; })[0] || {}).name || '',
       to: to.list.join(', '), cc: cc.list.join(', '), bcc: bcc.list.join(', '), subject: $('e-sub').value, body: $('e-body').value,
-      signature: $('e-sig').checked, opens: opens, clicks: clicks, individual: indiv, footer: indiv && $('e-footer').checked
+      signature: $('e-sig').checked, opens: opens, clicks: clicks, individual: indiv, footer: indiv && $('e-footer').checked, moi: $('e-moi').checked, names: knownNames(all)
     };
+    var sched = !essai && $('e-sched').checked, when = sched ? new Date($('e-when').value).getTime() : 0;
+    if (sched && !(when > Date.now() + 120000)) { eMsg(false, 'Choisis un jour et une heure au moins 2 minutes dans le futur.'); return; }
     var suivi = (opens || clicks) ? (opens && clicks ? 'ouvertures et clics suivis' : opens ? 'ouvertures suivies' : 'clics suivis') : 'sans suivi';
     var txt = 'Envoyer ce message à ' + all.length + ' destinataire' + (all.length > 1 ? 's' : '') + (indiv ? ' (une copie chacun)' : '') + ', ' + suivi + ' ?' + ($('e-sub').value.trim() ? '' : ' Attention : il n\u2019y a pas d\u2019objet.');
+    if (sched) txt = 'Programmer l\u2019envoi de ce message à ' + all.length + ' destinataire' + (all.length > 1 ? 's' : '') + (indiv ? ' (une copie chacun)' : '') + ' le ' + fdate(when) + ', ' + suivi + ' ?' + ($('e-sub').value.trim() ? '' : ' Attention : il n\u2019y a pas d\u2019objet.');
     var go = function () {
-      eBusy(true, essai); eMsg(true, essai ? 'Envoi de l\u2019essai…' : 'Envoi en cours…');
+      eBusy(true, essai); eMsg(true, essai ? 'Envoi de l\u2019essai…' : sched ? 'Programmation…' : 'Envoi en cours…');
+      if (sched) {
+        Promise.all(E.atts.map(readFile)).then(function (files) {
+          req.attachments = files;
+          GS.withSuccessHandler(function (r) {
+            eBusy(false, false);
+            if (r && r.ok) {
+              eMsg(true, 'Envoi programmé le ' + esc(fdate(r.prevu)) + '. Il apparaît dans Écrire &gt; Programmés.');
+              ['e-to', 'e-cc', 'e-bcc', 'e-sub', 'e-body'].forEach(function (i) { $(i).value = ''; });
+              E.atts = []; renderAtts(); eCount(); D.programmes = r.programmes || D.programmes; buildNav();
+            } else eMsg(false, esc((r && r.error) || 'Réponse vide'));
+          }).withFailureHandler(function (e) { eBusy(false, false); eMsg(false, 'Échec : ' + esc(e && e.message ? e.message : e)); }).ricochetProgrammer(req, when);
+        }).catch(function (e) { eBusy(false, false); eMsg(false, esc(e && e.message ? e.message : e)); });
+        return;
+      }
       Promise.all(E.atts.map(readFile)).then(function (files) {
         req.attachments = files;
         GS.withSuccessHandler(function (r) {
@@ -993,11 +1193,415 @@
     if (essai) go(); else confirmBox(txt, go);
   }
 
+  function knownNames(all) {
+    var map = {};
+    (E.contacts || []).forEach(function (c) { if (c.n) map[c.e] = c.n; });
+    D.mails.forEach(function (m) { m.to.forEach(function (a) { var k = who(a).toLowerCase(); if (String(a).indexOf('<') > 0 && !map[k]) { var n = String(a).replace(/\s*<[^>]*>\s*$/, '').replace(/^"|"$/g, '').trim(); if (n) map[k] = n; } }); });
+    var out = {}; all.forEach(function (e) { if (map[e]) out[e] = map[e]; });
+    return out;
+  }
+  /* ───────── Navigation par groupes et sous-onglets ───────── */
+  var GROUPS = [
+    { id: 'home', label: 'Accueil', views: [['home', 'Tableau de bord']] },
+    { id: 'suivi', label: 'Suivi', views: [['mails', 'Courriels'], ['rcp', 'Destinataires'], ['relance', 'Relances'], ['camp', 'Campagne']] },
+    { id: 'ecrire', label: 'Écrire', views: [['ecrire', 'Rédiger'], ['sched', 'Programmés'], ['tpl', 'Modèles']] },
+    { id: 'params', label: 'Paramètres', views: [['pset', 'Envoi et suivi'], ['prap', 'Rapports'], ['pacc', 'Accès et appareil']] }
+  ];
+  var VIEWS = []; GROUPS.forEach(function (g) { g.views.forEach(function (v) { VIEWS.push(v[0]); }); });
+  var LASTV = {};
+  function groupOfView(v) { return GROUPS.filter(function (g) { return g.views.some(function (x) { return x[0] === v; }); })[0]; }
+  function buildNav() {
+    var g = groupOfView(S.view);
+    $('nav').innerHTML = GROUPS.map(function (x) { return '<button data-g="' + x.id + '"' + (x.id === g.id ? ' class="on"' : '') + '>' + esc(x.label) + '</button>'; }).join('');
+    var pend = (D.programmes || []).filter(function (p) { return p.statut === 'En attente'; }).length;
+    $('subnav').innerHTML = g.views.length < 2 ? '' : g.views.map(function (x) {
+      return '<button data-v="' + x[0] + '"' + (x[0] === S.view ? ' class="on"' : '') + '>' + esc(x[1]) + (x[0] === 'sched' && pend ? '<span class="n">' + pend + '</span>' : '') + '</button>';
+    }).join('');
+  }
+  $('nav').onclick = function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var g = GROUPS.filter(function (x) { return x.id === b.dataset.g; })[0]; show(LASTV[g.id] || g.views[0][0]); };
+  $('subnav').onclick = function (e) { var b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); };
+
+  /* ───────── Réglages : ignorer mes lectures, certificats en lot ───────── */
+  function setIgnore(id, on, btn) {
+    if (btn) btn.disabled = true;
+    GS.withSuccessHandler(function (r) {
+      if (btn) btn.disabled = false;
+      if (!r || !r.ok) { flash('Échec : ' + ((r && r.error) || 'réponse vide')); return; }
+      GS.withSuccessHandler(setData).ricochetData();
+    }).withFailureHandler(function (e) { if (btn) btn.disabled = false; flash('Échec : ' + (e && e.message ? e.message : e)); }).ricochetIgnorer(id, on);
+  }
+  function dlPdf(r) {
+    var bin = atob(r.b64), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+    a.download = r.name || 'certificats-ricochet.pdf';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+  function certLot(ids, btn) {
+    if (!ids.length) { flash('Aucun courriel dans la liste.'); return; }
+    var old = btn.textContent; btn.disabled = true; btn.textContent = 'Création du PDF…';
+    var done = function () { btn.disabled = false; btn.textContent = old; };
+    GS.withSuccessHandler(function (r) {
+      done();
+      if (!r || !r.ok) { flash('Échec : ' + ((r && r.error) || 'réponse vide')); return; }
+      try { dlPdf(r); } catch (e) { flash('Échec du téléchargement : ' + e.message); }
+    }).withFailureHandler(function (e) { done(); flash('Échec : ' + (e && e.message ? e.message : e)); }).ricochetCertificats(ids);
+  }
+
+  /* ───────── Destinataires ───────── */
+  function nameOf(email) {
+    var c = (E.contacts || []).filter(function (x) { return x.e === email; })[0];
+    return c ? c.n : '';
+  }
+  function rcpAgg() {
+    var map = {};
+    D.mails.forEach(function (m) {
+      var single = m.to.length === 1;
+      m.to.forEach(function (a) {
+        var k = who(a).toLowerCase(); if (k.indexOf('@') < 0) return;
+        var nm = String(a).indexOf('<') > 0 ? String(a).replace(/\s*<[^>]*>\s*$/, '').replace(/^"|"$/g, '').trim() : '';
+        var r = map[k] || (map[k] = { e: k, n: '', sent: 0, read: 0, click: 0, rep: 0, bnc: 0, shared: 0, last: 0, mails: [] });
+        if (nm && !r.n) r.n = nm;
+        r.sent++; r.mails.push(m); if (m.sent > r.last) r.last = m.sent;
+        if (single) { if (isRead(m)) r.read++; if (m.clicks > 0) r.click++; if (m.rep) r.rep++; }
+        else if (isRead(m)) r.shared++;
+        if (m.bnc && String(m.bnca).toLowerCase().indexOf(k) >= 0) r.bnc++;
+      });
+    });
+    Object.keys(map).forEach(function (k) { if (!map[k].n) map[k].n = nameOf(k); });
+    return map;
+  }
+  function renderRcp() {
+    var map = rcpAgg(), q = eNorm($('rc-q').value.trim()), so = $('rc-sort').value;
+    var list = Object.keys(map).map(function (k) { return map[k]; }).filter(function (r) { return !q || eNorm(r.n + ' ' + r.e).indexOf(q) >= 0; });
+    var cmp = {
+      last: function (a, b) { return b.last - a.last; }, sent: function (a, b) { return b.sent - a.sent || b.last - a.last; },
+      read: function (a, b) { return b.read - a.read || b.sent - a.sent; }, cold: function (a, b) { return (a.read - b.read) || (b.sent - a.sent); },
+      rep: function (a, b) { return b.rep - a.rep || b.sent - a.sent; }, bnc: function (a, b) { return b.bnc - a.bnc || b.last - a.last; },
+      az: function (a, b) { return (a.n || a.e).localeCompare(b.n || b.e, 'fr'); }
+    }[so];
+    list.sort(cmp);
+    if (so === 'cold') list = list.filter(function (r) { return r.read === 0 && r.shared === 0; });
+    if (so === 'bnc') list = list.filter(function (r) { return r.bnc > 0; });
+    $('rc-count').textContent = list.length + ' destinataire' + (list.length > 1 ? 's' : '');
+    $('rc-tb').innerHTML = list.slice(0, 300).map(function (r) {
+      var warn = r.bnc ? ' <span class="pill bnc">Rebond</span>' : '';
+      return '<tr class="row" data-rc="' + esc(r.e) + '"><td><div class="sub">' + esc(r.n || r.e) + warn + '</div>' + (r.n ? '<div class="mut">' + esc(r.e) + '</div>' : '') + '</td><td>' + r.sent + '</td><td>' + r.read + (r.shared ? ' <span class="mut" title="Lectures sur des courriels envoyés à plusieurs, non attribuables">(+' + r.shared + ' partagé' + (r.shared > 1 ? 's' : '') + ')</span>' : '') + '</td><td>' + r.click + '</td><td>' + r.rep + '</td><td>' + esc(fdate(r.last)) + '</td></tr>';
+    }).join('');
+    $('rc-none').classList.toggle('hide', list.length > 0);
+    var f = S.rcOpen && map[S.rcOpen];
+    if (!f) { $('rc-fiche').innerHTML = ''; return; }
+    var ms = f.mails.slice().sort(function (a, b) { return b.sent - a.sent; });
+    var certIds = ms.slice(0, 40).map(function (m) { return m.id; });
+    $('rc-fiche').innerHTML = '<div class="card fiche" style="margin-bottom:16px"><div class="tools" style="justify-content:space-between"><h2 style="margin:0">' + esc(f.n || f.e) + (f.n ? ' <span class="mut">' + esc(f.e) + '</span>' : '') + '</h2><button class="btn ghost" data-rcx="1">Fermer</button></div>' +
+      '<div class="tiles t4"><div class="tile"><b>' + f.sent + '</b><span>courriels envoyés</span></div><div class="tile"><b>' + f.read + '</b><span>lus</span></div><div class="tile"><b>' + f.click + '</b><span>avec clic</span></div><div class="tile"><b>' + f.rep + '</b><span>réponses</span></div></div>' +
+      '<div class="tools"><button class="btn" data-rcw="' + esc(f.e) + '">Écrire à cette personne</button><button class="btn ghost" data-rcc="1">Certificats PDF (' + certIds.length + ')</button><button class="btn ghost" data-rcl="' + esc(f.e) + '">Voir dans Courriels</button></div>' +
+      '<table class="vtab"><tbody>' + ms.slice(0, 30).map(function (m) {
+        var st = m.bnc ? '<span class="pill bnc">Rebond</span>' : m.rep ? '<span class="pill rep">Répondu</span>' : isRead(m) ? '<span class="pill read">Lu</span>' : '<span class="pill sent">Envoyé</span>';
+        return '<tr><td>' + esc(fdate(m.sent)) + '</td><td>' + esc(m.subject || '(sans objet)') + (m.to.length > 1 && !m.group ? ' <span class="mut">(envoyé à ' + m.to.length + ')</span>' : '') + '</td><td>' + st + (m.clicks > 0 ? ' <span class="pill click">Clic</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    $('rc-fiche').dataset.ids = certIds.join(',');
+  }
+  $('rc-tb').onclick = function (e) { var tr = e.target.closest('tr[data-rc]'); if (!tr) return; S.rcOpen = S.rcOpen === tr.dataset.rc ? null : tr.dataset.rc; renderRcp(); if (S.rcOpen) window.scrollTo(0, 0); };
+  $('rc-fiche').onclick = function (e) {
+    if (e.target.closest('[data-rcx]')) { S.rcOpen = null; renderRcp(); return; }
+    var w = e.target.closest('[data-rcw]');
+    if (w) { show('ecrire'); $('e-to').value = w.dataset.rcw; eCount(); $('e-sub').focus(); return; }
+    var l = e.target.closest('[data-rcl]');
+    if (l) { resetFilters(); $('f-rcp').value = l.dataset.rcl; $('period-mails').value = '0'; show('mails'); return; }
+    var c = e.target.closest('[data-rcc]');
+    if (c) certLot(($('rc-fiche').dataset.ids || '').split(',').filter(String), c);
+  };
+  ['rc-q', 'rc-sort'].forEach(function (id) { $(id).oninput = $(id).onchange = renderRcp; });
+
+  /* ───────── Envois programmés ───────── */
+  function renderSched() {
+    var l = D.programmes || [];
+    $('sc-list').innerHTML = l.length ? '<table class="vtab"><thead><tr><th>Prévu le</th><th>À</th><th>Objet</th><th>État</th><th></th></tr></thead><tbody>' + l.map(function (p) {
+      var cl = p.statut === 'Envoyé' ? 'read' : p.statut === 'En attente' ? 'sent' : p.statut === 'Annulé' ? 'sent' : 'bnc';
+      return '<tr><td>' + esc(fdate(p.prevu)) + '</td><td>' + esc(p.to) + '</td><td>' + esc(p.subject) + '</td><td><span class="pill ' + cl + '">' + esc(p.statut) + '</span>' + (p.res ? '<div class="mut">' + esc(p.res) + '</div>' : '') + '</td><td>' + (p.statut === 'En attente' ? '<button class="btn ghost" data-pa="' + esc(p.id) + '">Annuler</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="empty">Aucun envoi programmé.</div>';
+  }
+  $('sc-list').onclick = function (e) {
+    var b = e.target.closest('[data-pa]'); if (!b) return;
+    confirmBox('Annuler cet envoi programmé ?', function () {
+      GS.withSuccessHandler(function (r) { if (r && r.ok) { D.programmes = r.programmes; renderSched(); buildNav(); } else flash('Échec : ' + ((r && r.error) || 'réponse vide')); })
+        .withFailureHandler(function (er) { flash('Échec : ' + (er && er.message ? er.message : er)); }).ricochetProgrammeAnnuler(b.dataset.pa);
+    });
+  };
+
+  /* ───────── Modèles ───────── */
+  var VARS = [['{{prénom}}', 'prénom'], ['{{prénom|cher collègue}}', 'prénom (secours)'], ['{{nom}}', 'nom'], ['{{email}}', 'adresse'], ['{{date}}', 'date du jour']];
+  function varsHtml() { return '<span class="mut">Insérer :</span>' + VARS.map(function (v) { return '<button type="button" data-var="' + esc(v[0]) + '">' + esc(v[1]) + '</button>'; }).join(''); }
+  function insertAt(el, txt) { var s0 = el.selectionStart == null ? el.value.length : el.selectionStart, e0 = el.selectionEnd == null ? s0 : el.selectionEnd; el.value = el.value.slice(0, s0) + txt + el.value.slice(e0); el.focus(); el.selectionStart = el.selectionEnd = s0 + txt.length; }
+  var TP = { id: '' };
+  function tplMsg(ok, t) { $('tp-msg').innerHTML = t ? '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + esc(t) + '</div>' : ''; }
+  function renderTpl() {
+    $('tp-vars').innerHTML = varsHtml();
+    var l = D.modeles || [];
+    $('tp-list').innerHTML = l.length ? l.map(function (m) {
+      return '<div class="tplc"><div><b>' + esc(m.nom) + '</b><div class="mut">' + esc(m.objet || '(sans objet)') + ' · ' + esc(m.corps.replace(/\s+/g, ' ').slice(0, 90)) + '</div></div><div class="tools" style="margin:0"><button class="btn" data-tu="' + esc(m.id) + '">Utiliser</button><button class="btn ghost" data-te="' + esc(m.id) + '">Modifier</button><button class="btn ghost" data-td="' + esc(m.id) + '">Supprimer</button></div></div>';
+    }).join('') : '<div class="empty">Aucun modèle. Écris-en un à droite, ou enregistre un message depuis « Rédiger ».</div>';
+    $('tp-title').textContent = TP.id ? 'Modifier le modèle' : 'Nouveau modèle';
+  }
+  function tplFill(m) { $('e-sub').value = m.objet || $('e-sub').value; $('e-body').value = m.corps; }
+  $('tp-vars').onclick = function (e) { var b = e.target.closest('[data-var]'); if (b) insertAt($('tp-body'), b.dataset.var); };
+  $('tp-list').onclick = function (e) {
+    var find = function (id) { return (D.modeles || []).filter(function (m) { return m.id === id; })[0]; };
+    var u = e.target.closest('[data-tu]'), ed = e.target.closest('[data-te]'), de = e.target.closest('[data-td]');
+    if (u) { var m = find(u.dataset.tu); show('ecrire'); if (m) { tplFill(m); $('e-tpl').value = m.id; } return; }
+    if (ed) { var m2 = find(ed.dataset.te); if (m2) { TP.id = m2.id; $('tp-nom').value = m2.nom; $('tp-obj').value = m2.objet; $('tp-body').value = m2.corps; renderTpl(); tplMsg(true, ''); } return; }
+    if (de) confirmBox('Supprimer ce modèle ?', function () {
+      GS.withSuccessHandler(function (r) { if (r && r.ok) { D.modeles = r.modeles; if (TP.id === de.dataset.td) tplNew(); renderTpl(); fillTplSel(); } else tplMsg(false, (r && r.error) || 'Réponse vide'); }).withFailureHandler(function (er) { tplMsg(false, er && er.message ? er.message : er); }).ricochetModeleDel(de.dataset.td);
+    });
+  };
+  function tplNew() { TP.id = ''; $('tp-nom').value = ''; $('tp-obj').value = ''; $('tp-body').value = ''; renderTpl(); }
+  $('tp-new').onclick = function () { tplNew(); tplMsg(true, ''); };
+  $('tp-save').onclick = function () {
+    var b = $('tp-save'); b.disabled = true;
+    GS.withSuccessHandler(function (r) {
+      b.disabled = false;
+      if (r && r.ok) { D.modeles = r.modeles; TP.id = r.id; renderTpl(); fillTplSel(); tplMsg(true, 'Modèle enregistré.'); } else tplMsg(false, (r && r.error) || 'Réponse vide');
+    }).withFailureHandler(function (e) { b.disabled = false; tplMsg(false, e && e.message ? e.message : e); }).ricochetModeleSave({ id: TP.id, nom: $('tp-nom').value, objet: $('tp-obj').value, corps: $('tp-body').value });
+  };
+  function fillTplSel() {
+    var sel = $('e-tpl'), cur = sel.value;
+    sel.innerHTML = '<option value="">(aucun)</option>' + (D.modeles || []).map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nom) + '</option>'; }).join('');
+    sel.value = (D.modeles || []).some(function (m) { return m.id === cur; }) ? cur : '';
+  }
+  $('e-tpl').onchange = function () {
+    var m = (D.modeles || []).filter(function (x) { return x.id === $('e-tpl').value; })[0]; if (!m) return;
+    var go = function () { tplFill(m); $('e-tpl-name').value = m.nom; };
+    if ($('e-body').value.trim() && $('e-body').value !== m.corps) confirmBox('Remplacer le texte actuel par le modèle « ' + m.nom + ' » ?', go); else go();
+  };
+  $('e-vars').innerHTML = varsHtml();
+  $('e-vars').onclick = function (e) { var b = e.target.closest('[data-var]'); if (b) insertAt($('e-body'), b.dataset.var); };
+  $('e-tpl-save').onclick = function () {
+    var nom = $('e-tpl-name').value.trim(), cur = (D.modeles || []).filter(function (x) { return x.nom.toLowerCase() === nom.toLowerCase(); })[0];
+    if (!nom) { eMsg(false, 'Donne un nom au modèle.'); return; }
+    var go = function () {
+      GS.withSuccessHandler(function (r) { if (r && r.ok) { D.modeles = r.modeles; fillTplSel(); $('e-tpl').value = r.id; eMsg(true, 'Modèle « ' + esc(nom) + ' » enregistré.'); } else eMsg(false, esc((r && r.error) || 'Réponse vide')); })
+        .withFailureHandler(function (e) { eMsg(false, esc(e && e.message ? e.message : e)); }).ricochetModeleSave({ id: cur ? cur.id : '', nom: nom, objet: $('e-sub').value, corps: $('e-body').value });
+    };
+    if (cur) confirmBox('Un modèle « ' + cur.nom + ' » existe déjà : le remplacer ?', go); else go();
+  };
+  $('e-sched').onchange = function () {
+    $('e-schedw').classList.toggle('hide', !this.checked);
+    if (this.checked && !$('e-when').value) { var d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0); $('e-when').value = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':00'; }
+    $('e-send').textContent = this.checked ? 'Programmer' : 'Envoyer';
+  };
+  /* ───────── Réglages (Envoi et suivi, Rapports, Accès) ───────── */
+  function msgBox(id, ok, t) { $(id).innerHTML = t ? '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + esc(t) + '</div>' : ''; }
+  function prefs() { return D.prefs || {}; }
+  function applyPrefsOnce() {
+    var p = prefs(); if (S.prefsApplied || !D.prefs) return; S.prefsApplied = true;
+    if (p.opens !== undefined) $('e-opens').checked = !!p.opens;
+    if (p.clicks !== undefined) $('e-clicks').checked = !!p.clicks;
+    if (p.indiv !== undefined) $('e-indiv').checked = !!p.indiv;
+    if (p.signature !== undefined) $('e-sig').checked = !!p.signature;
+    if (p.footer !== undefined) $('e-footer').checked = !!p.footer;
+    if (p.relanceJours) $('r-days').value = String(p.relanceJours);
+  }
+  function applyMs() {
+    var on = prefs().compareMs !== false;
+    $('cmp-w').classList.toggle('hide', !on);
+    if (!on) $('cmp').checked = false;
+  }
+  function renderPset() {
+    if (S.pfdirty) return;
+    var p = prefs();
+    $('pf-opens').checked = p.opens !== false; $('pf-clicks').checked = p.clicks !== false; $('pf-indiv').checked = !!p.indiv;
+    $('pf-sig').checked = p.signature !== false; $('pf-footer').checked = !!p.footer; $('pf-ms').checked = p.compareMs !== false;
+    $('pf-rel').value = String(p.relanceJours || 3);
+  }
+  ['pf-opens', 'pf-clicks', 'pf-indiv', 'pf-sig', 'pf-footer', 'pf-ms', 'pf-rel'].forEach(function (id) { $(id).onchange = function () { S.pfdirty = true; }; });
+  $('pf-save').onclick = function () {
+    var b = $('pf-save'); b.disabled = true;
+    GS.withSuccessHandler(function (r) {
+      b.disabled = false;
+      if (r && r.ok) { S.pfdirty = false; D.prefs = r.prefs; S.prefsApplied = false; applyPrefsOnce(); applyMs(); msgBox('pf-msg', true, 'Réglages enregistrés.'); } else msgBox('pf-msg', false, (r && r.error) || 'Réponse vide');
+    }).withFailureHandler(function (e) { b.disabled = false; msgBox('pf-msg', false, e && e.message ? e.message : e); })
+      .ricochetSetPrefs({ opens: $('pf-opens').checked, clicks: $('pf-clicks').checked, indiv: $('pf-indiv').checked, signature: $('pf-sig').checked, footer: $('pf-footer').checked, compareMs: $('pf-ms').checked, relanceJours: +$('pf-rel').value });
+  };
+  function renderPrap() {
+    var sel = $('p-heure');
+    if (!sel.options.length) for (var i = 0; i < 24; i++) { var o = document.createElement('option'); o.value = i; o.textContent = two(i) + ' h 00'; sel.appendChild(o); }
+    if (!S.pdirty) { var p = D.params || { actif: false, heure: 8 }; $('p-actif').checked = !!p.actif; sel.value = String(p.heure); }
+    if (!S.phdirty) { var q = prefs(); $('ph-actif').checked = !!q.hebdo; $('ph-jour').value = String(q.hebdoJour || 1); $('ph-jours').value = String(q.hebdoJours || 3); }
+  }
+  ['ph-actif', 'ph-jour', 'ph-jours'].forEach(function (id) { $(id).onchange = function () { S.phdirty = true; }; });
+  $('ph-save').onclick = function () {
+    var b = $('ph-save'); b.disabled = true;
+    GS.withSuccessHandler(function (r) {
+      b.disabled = false;
+      if (r && r.ok) { S.phdirty = false; D.prefs = r.prefs; msgBox('ph-msg', true, r.prefs.hebdo ? 'Enregistré : rapport chaque semaine.' : 'Enregistré : rapport hebdomadaire désactivé.'); } else msgBox('ph-msg', false, (r && r.error) || 'Réponse vide');
+    }).withFailureHandler(function (e) { b.disabled = false; msgBox('ph-msg', false, e && e.message ? e.message : e); })
+      .ricochetSetPrefs({ hebdo: $('ph-actif').checked, hebdoJour: +$('ph-jour').value, hebdoJours: +$('ph-jours').value });
+  };
+  $('ph-test').onclick = function () {
+    var b = $('ph-test'); b.disabled = true; b.textContent = 'Envoi…';
+    GS.withSuccessHandler(function (r) { b.disabled = false; b.textContent = 'Envoyer le rapport maintenant'; msgBox('ph-msg', !!(r && r.ok), (r && (r.message || r.error)) || 'Réponse vide'); })
+      .withFailureHandler(function (e) { b.disabled = false; b.textContent = 'Envoyer le rapport maintenant'; msgBox('ph-msg', false, e && e.message ? e.message : e); }).ricochetRapportHebdoMaintenant();
+  };
+  function renderPacc() {
+    renderLockCard();
+    var P = window.RicochetPWA;
+    $('p-pwa').classList.toggle('hide', !P);
+    if (P) $('p-pwa-txt').textContent = P.demo ? 'Mode démo : les données sont fictives et rien n\u2019est envoyé.' : 'Cette appli garde une copie des dernières données sur cet appareil pour les consulter sans réseau. Les messages écrits hors ligne partent au retour du réseau ; les modèles, envois programmés et réglages demandent une connexion.';
+    $('vk-box').classList.toggle('hide', !AUTH.on);
+    if (AUTH.on && !S.vkLoaded) {
+      S.vkLoaded = true;
+      GS.withSuccessHandler(function (r) { if (r && r.ok) { $('vk-days').value = r.jours; $('vk-dev').textContent = r.appareils + ' appareil(s) de confiance enregistré(s).'; } }).ricochetVerrouInfo();
+    }
+  }
+  $('vk-box').onclick = function (e) {
+    var b = e.target.closest('[data-vk]'); if (!b) return;
+    var op = b.dataset.vk, val = op === 'pin' ? $('vk-pin').value : op === 'mdp' ? $('vk-new').value : op === 'duree' ? $('vk-days').value : '';
+    var go = function () {
+      b.disabled = true;
+      GS.withSuccessHandler(function (r) {
+        b.disabled = false;
+        if (!r || !r.ok) { msgBox('vk-msg', false, (r && r.error) || 'Réponse vide'); return; }
+        $('vk-pwd').value = ''; $('vk-pin').value = ''; $('vk-new').value = '';
+        msgBox('vk-msg', true, r.message);
+        if (op === 'pin' || op === 'mdp' || op === 'fermer') { setTimeout(function () { lockScreen(r.message + ' Reconnecte-toi.'); }, 900); }
+      }).withFailureHandler(function (er) { b.disabled = false; msgBox('vk-msg', false, er && er.message ? er.message : er); })
+        .ricochetVerrouSet({ op: op, user: $('vk-user').value, pwd: $('vk-pwd').value, valeur: val });
+    };
+    if (!$('vk-user').value || !$('vk-pwd').value) { msgBox('vk-msg', false, 'Saisis d\u2019abord ton identifiant et ton mot de passe actuels.'); return; }
+    if (op === 'fermer') confirmBox('Déconnecter tous les appareils, y compris celui-ci ?', go); else go();
+  };
+
+  /* ───────── Campagne : réglages, destinataires, vérification ───────── */
+  function loadCampCfg() {
+    GS.withSuccessHandler(function (r) { S.ccfg = r; renderCampCfg(); }).withFailureHandler(function (e) { $('c-cfg').innerHTML = '<div class="msg ko">Réglages illisibles : ' + esc(e && e.message ? e.message : e) + '</div>'; }).ricochetCampagneCfg();
+  }
+  function cmsg(id, ok, t) { var el = $(id); if (el) el.innerHTML = t ? '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + t + '</div>' : ''; }
+  function renderCampCfg() {
+    var r = S.ccfg, el = $('c-cfg');
+    if (!r) { el.innerHTML = ''; return; }
+    if (!r.prepared) { el.innerHTML = '<div class="card" style="margin-top:16px"><h2>Préparer une campagne</h2><p class="mut">Crée les feuilles « Campagne » et « Destinataires » dans le Sheet, puis tout se règle ici.</p><button class="btn" id="cc-init">Préparer la campagne</button><div id="cc-msg0"></div></div>'; return; }
+    var c = r.cfg, lock = c.etat === 'En cours';
+    var dis = lock ? ' disabled' : '';
+    var opts = (r.aliases || []).map(function (a) { return '<option value="' + esc(a) + '"' + (a === c.de ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('');
+    var champs = ['prénom', 'nom'].concat(r.extras || []).map(function (x) { return '<button type="button" data-cvar="{{' + esc(x) + '}}">' + esc(x) + '</button>'; }).join('');
+    var dest = (r.dest || []).slice(0, 150).map(function (d) {
+      var st = d.statut ? '<span class="pill ' + (d.statut === 'Envoyé' ? 'read' : d.statut === 'Erreur' ? 'bnc' : 'sent') + '">' + esc(d.statut) + '</span>' : '<span class="mut">à envoyer</span>';
+      return '<tr><td class="chkc">' + (d.statut ? '' : '<input type="checkbox" data-cdel="' + esc(d.email) + '">') + '</td><td>' + esc(d.email) + '</td><td>' + esc((d.prenom + ' ' + d.nom).trim()) + '</td><td>' + st + (d.err ? '<div class="mut">' + esc(d.err) + '</div>' : '') + '</td></tr>';
+    }).join('');
+    el.innerHTML =
+      '<div class="card" style="margin-top:16px"><h2>Réglages de la campagne</h2>' + (lock ? '<div class="msg ko">La campagne est en cours : arrête-la pour modifier le message.</div>' : '') +
+      '<div class="fld"><label style="width:90px">Objet</label><input type="text" id="cc-obj" value="' + esc(c.objet) + '"' + dis + '></div>' +
+      '<div class="fld"><label style="width:90px">Nom affiché</label><input type="text" id="cc-nom" value="' + esc(c.nom) + '"' + dis + '></div>' +
+      '<div class="fld"><label style="width:90px">Adresse</label><select id="cc-de"' + dis + '><option value="">Mon adresse principale</option>' + opts + '</select></div>' +
+      '<textarea id="cc-msg" style="min-height:200px"' + dis + ' placeholder="Texte du message…">' + esc(c.msg) + '</textarea>' +
+      '<div class="vars"><span class="mut">Champs :</span>' + champs + '</div>' +
+      '<div class="fld" style="margin-top:12px"><label style="width:90px">Pied</label><input type="text" id="cc-pied" value="' + esc(c.pied) + '"' + dis + '></div>' +
+      '<div class="mut" style="margin:-4px 0 10px 100px">Ajoutée en bas, avec le lien de désinscription obligatoire.</div>' +
+      '<div class="rowf"><label for="cc-lim">Limite par jour</label><input type="number" id="cc-lim" min="1" max="500" value="' + esc(c.limite) + '" style="width:90px"><span class="mut">Gmail grand public : environ 100 envois par jour.</span></div>' +
+      '<div class="tools"><button class="btn" id="cc-save">Enregistrer</button><button class="btn ghost" id="cc-verif">Vérifier avant de lancer</button><button class="btn ghost" id="cc-essai">M\u2019envoyer un essai</button></div><div id="cc-msg1"></div><div id="cc-verifbox"></div></div>' +
+      '<div class="card" style="margin-top:16px"><h2>Destinataires (' + r.total + ')</h2>' +
+      '<div class="tools"><button class="btn ghost" id="cc-sel-all" type="button">Tout cocher</button><button class="btn ghost" id="cc-del">Supprimer les cochés</button><button class="btn ghost" id="cc-retry">Remettre les erreurs en file</button></div>' +
+      '<table class="vtab"><tbody>' + (dest || '<tr><td class="mut">Aucun destinataire.</td></tr>') + '</tbody></table>' + (r.total > 150 ? '<p class="mut">Les 150 premiers sont affichés.</p>' : '') +
+      '<div class="sec"><h3>Ajouter des destinataires</h3><p class="mut" style="margin:0 0 6px">Une personne par ligne : adresse, prénom, nom (séparés par une virgule, un point-virgule ou une tabulation). Seule l\u2019adresse est obligatoire.</p><textarea id="cc-add" style="min-height:110px" placeholder="marie@exemple.fr; Marie; DUPONT"></textarea>' +
+      '<div class="tools" style="margin-top:8px"><button class="btn" id="cc-addgo">Ajouter</button><label class="btn ghost" style="display:inline-block">Importer un fichier CSV<input type="file" id="cc-file" accept=".csv,.txt" hidden></label></div>' +
+      '<div class="rowf"><input type="text" id="cc-col" placeholder="Nouvelle colonne (champ de fusion)"><button class="btn ghost" id="cc-colgo">Ajouter la colonne</button></div><div id="cc-msg2"></div></div></div>';
+  }
+  function ccSave(btn, after) {
+    var c = S.ccfg.cfg;
+    var q = { limite: $('cc-lim').value };
+    if (c.etat !== 'En cours') { q.objet = $('cc-obj').value; q.nom = $('cc-nom').value; q.de = $('cc-de').value; q.msg = $('cc-msg').value; q.pied = $('cc-pied').value; }
+    if (btn) btn.disabled = true;
+    GS.withSuccessHandler(function (r) {
+      if (btn) btn.disabled = false;
+      if (!r || !r.ok) { cmsg('cc-msg1', false, esc((r && r.error) || 'Réponse vide')); return; }
+      S.ccfg = r; loadCampDataOnly(); renderCampCfg(); cmsg('cc-msg1', true, 'Réglages enregistrés.'); if (after) after();
+    }).withFailureHandler(function (e) { if (btn) btn.disabled = false; cmsg('cc-msg1', false, esc(e && e.message ? e.message : e)); }).ricochetCampagneSave(q);
+  }
+  function loadCampDataOnly() { GS.withSuccessHandler(function (d) { var cur = S.ccfg; setData(d); }).ricochetData(); }
+  function ccDest(q, okMsg) {
+    GS.withSuccessHandler(function (r) {
+      if (!r || !r.ok) { cmsg('cc-msg2', false, esc((r && r.error) || 'Réponse vide')); return; }
+      loadCampCfg(); setTimeout(function () {
+        var t = okMsg(r); cmsg('cc-msg2', true, esc(t));
+      }, 700);
+    }).withFailureHandler(function (e) { cmsg('cc-msg2', false, esc(e && e.message ? e.message : e)); }).ricochetCampagneDest(q);
+  }
+  function parseDest(txt) {
+    return String(txt || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(String).map(function (l) {
+      var p = l.split(/[;\t,]/).map(function (x) { return x.trim().replace(/^"|"$/g, ''); });
+      if (/^email|^adresse|^mail$/i.test(p[0]) && p[0].indexOf('@') < 0) return null;
+      return { email: p[0], prenom: p[1] || '', nom: p[2] || '' };
+    }).filter(Boolean);
+  }
+  $('c-cfg').onclick = function (e) {
+    var t = e.target;
+    var v = t.closest('[data-cvar]'); if (v) { insertAt($('cc-msg'), v.dataset.cvar); return; }
+    if (t.closest('#cc-init')) {
+      GS.withSuccessHandler(function (r) { if (r && r.ok) { loadCampCfg(); loadCampDataOnly(); } else cmsg('cc-msg0', false, esc((r && r.error) || 'Réponse vide')); }).withFailureHandler(function (er) { cmsg('cc-msg0', false, esc(er && er.message ? er.message : er)); }).ricochetCampagneSave({ limite: 90 });
+      return;
+    }
+    if (t.closest('#cc-save')) { ccSave(t.closest('#cc-save')); return; }
+    if (t.closest('#cc-verif')) {
+      var b = t.closest('#cc-verif');
+      ccSave(b, function () {
+        b.disabled = true; b.textContent = 'Vérification…';
+        GS.withSuccessHandler(function (r) { b.disabled = false; b.textContent = 'Vérifier avant de lancer'; renderVerif(r); }).withFailureHandler(function (er) { b.disabled = false; b.textContent = 'Vérifier avant de lancer'; $('cc-verifbox').innerHTML = '<div class="msg ko">' + esc(er && er.message ? er.message : er) + '</div>'; }).ricochetCampagneVerif();
+      });
+      return;
+    }
+    if (t.closest('#cc-essai')) {
+      var be = t.closest('#cc-essai');
+      ccSave(be, function () {
+        be.disabled = true;
+        GS.withSuccessHandler(function (r) { be.disabled = false; cmsg('cc-msg1', !!(r && r.ok), esc((r && (r.message || r.error)) || 'Réponse vide')); }).withFailureHandler(function (er) { be.disabled = false; cmsg('cc-msg1', false, esc(er && er.message ? er.message : er)); }).ricochetCampagne('essai');
+      });
+      return;
+    }
+    if (t.closest('#cc-sel-all')) { Array.prototype.forEach.call(document.querySelectorAll('[data-cdel]'), function (x) { x.checked = true; }); return; }
+    if (t.closest('#cc-del')) {
+      var em = Array.prototype.filter.call(document.querySelectorAll('[data-cdel]'), function (x) { return x.checked; }).map(function (x) { return x.dataset.cdel; });
+      if (!em.length) { cmsg('cc-msg2', false, 'Coche au moins un destinataire.'); return; }
+      confirmBox('Supprimer ' + em.length + ' destinataire(s) de la liste ?', function () { ccDest({ op: 'supprimer', emails: em }, function (r) { return (r.supprimes || 0) + ' destinataire(s) supprimé(s).'; }); });
+      return;
+    }
+    if (t.closest('#cc-retry')) { ccDest({ op: 'reessayer' }, function (r) { return (r.relances || 0) + ' destinataire(s) remis en file.'; }); return; }
+    if (t.closest('#cc-addgo')) {
+      var rows = parseDest($('cc-add').value);
+      if (!rows.length) { cmsg('cc-msg2', false, 'Rien à ajouter.'); return; }
+      ccDest({ op: 'ajouter', rows: rows }, function (r) { $('cc-add').value = ''; return r.ajoutes + ' ajouté(s)' + (r.doublons ? ', ' + r.doublons + ' déjà présent(s)' : '') + (r.invalides && r.invalides.length ? ', adresses invalides : ' + r.invalides.join(' ') : '') + '.'; });
+      return;
+    }
+    if (t.closest('#cc-colgo')) { var nm = $('cc-col').value.trim(); if (!nm) return; ccDest({ op: 'colonne', nom: nm }, function () { return 'Colonne « ' + nm + ' » ajoutée : utilise {{' + nm + '}} dans le message.'; }); }
+  };
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'cc-file') {
+      var f = e.target.files[0]; if (!f) return;
+      var rd = new FileReader(); rd.onload = function () { $('cc-add').value = String(rd.result); }; rd.readAsText(f, 'utf-8');
+    }
+  });
+  function renderVerif(r) {
+    if (!r || !r.ok) { $('cc-verifbox').innerHTML = '<div class="msg ko">' + esc((r && r.error) || 'Réponse vide') + '</div>'; return; }
+    var li = function (txt, ok) { return '<li>' + (ok ? '✅ ' : '⚠️ ') + txt + '</li>'; };
+    var out = '<div class="sec"><h3>Résultat de la vérification</h3><ul style="padding-left:18px">' +
+      li(r.aEnvoyer + ' message(s) à envoyer' + (r.dejaTraites ? ' (' + r.dejaTraites + ' déjà traité(s))' : ''), r.aEnvoyer > 0) +
+      li(r.invalidesN ? r.invalidesN + ' adresse(s) invalide(s) : ' + esc(r.invalides.join(', ')) : 'Aucune adresse invalide', !r.invalidesN) +
+      li(r.doublonsN ? r.doublonsN + ' doublon(s) ignoré(s) : ' + esc(r.doublons.join(', ')) : 'Aucun doublon', !r.doublonsN) +
+      li(r.desinscritsN ? r.desinscritsN + ' personne(s) désinscrite(s), ignorée(s) : ' + esc(r.desinscrits.join(', ')) : 'Aucune personne désinscrite dans la liste', true) +
+      li(r.rebondsN ? r.rebondsN + ' adresse(s) ayant déjà rebondi : ' + esc(r.rebonds.join(', ')) : 'Aucune adresse déjà en échec', !r.rebondsN) +
+      li(r.inconnus.length ? 'Champs sans colonne : ' + esc(r.inconnus.map(function (x) { return '{{' + x + '}}'; }).join(', ')) : 'Tous les champs {{…}} ont une colonne', !r.inconnus.length) +
+      (r.liens.length ? r.liens.map(function (l) { return li('Lien ' + esc(short(l.url, 60)) + ' : ' + (l.ok ? 'répond (' + l.code + ')' : l.code ? 'erreur ' + l.code : 'injoignable'), l.ok); }).join('') : '') +
+      r.avertissements.map(function (a) { return li(esc(a), false); }).join('') + '</ul>';
+    if (r.apercu.length) out += '<h3>Aperçu des premiers messages</h3>' + r.apercu.map(function (a) { return '<div class="note" style="white-space:pre-wrap"><b>À ' + esc(a.to) + '</b> · ' + esc(a.objet) + '\n\n' + esc(a.texte) + '</div>'; }).join('');
+    $('cc-verifbox').innerHTML = out + '</div>';
+  }
+
   /* ───────── Navigation et chargement ─────────── */
-  var VIEWS = ['home', 'ecrire', 'mails', 'relance', 'camp', 'params'];
   function show(v) {
-    S.view = v;
-    VIEWS.forEach(function (x) { $('v-' + x).classList.toggle('hide', v !== x); $('nav-' + x).classList.toggle('on', v === x); });
+    S.view = v; var g = groupOfView(v); LASTV[g.id] = v;
+    VIEWS.forEach(function (x) { var el = $('v-' + x); if (el) el.classList.toggle('hide', v !== x); });
+    if (v === 'camp') { S.ccfg = null; $('c-cfg').innerHTML = ''; loadCampCfg(); }
     render();
   }
   function render() {
@@ -1005,16 +1609,29 @@
     if (S.view === 'home') renderHome();
     if (S.view === 'mails') renderMails();
     if (S.view === 'relance') renderRelance();
-    if (S.view === 'camp') renderCamp();
-    if (S.view === 'params') renderParams();
+    if (S.view === 'camp') { renderCamp(); if (S.ccfg && !document.activeElement.closest('#c-cfg')) renderCampCfg(); }
+    if (S.view === 'rcp') renderRcp();
+    if (S.view === 'sched') renderSched();
+    if (S.view === 'tpl') renderTpl();
+    if (S.view === 'pset') renderPset();
+    if (S.view === 'prap') renderPrap();
+    if (S.view === 'pacc') renderPacc();
     if (S.view === 'ecrire') renderEcrire();
+    buildNav();
     $('upd').textContent = (D.offline ? 'Copie du ' + fdate(D.cachedAt || D.now) : 'Mis à jour ' + ago(D.now)) + ' · v' + (D.version || '');
     var ob = $('offbar');
     ob.classList.toggle('hide', !D.offline && !(window.RicochetPWA && window.RicochetPWA.offline && window.RicochetPWA.offline()));
     ob.textContent = 'Hors ligne : tu consultes la copie du ' + fdate(D.cachedAt || D.now) + '. Les messages écrits maintenant partiront au retour du réseau.';
     renderOutbox();
   }
-  function setData(d) { D = d; D.clicks = D.clicks || []; $('err').classList.add('hide'); render(); }
+  function setData(d) {
+    D = d; D.clicks = D.clicks || []; D.opens = D.opens || []; D.modeles = D.modeles || []; D.programmes = D.programmes || [];
+    // « Ignorer mes lectures » : les ouvertures et clics de ces courriels ne comptent plus (le détail brut reste noté)
+    var moi = {};
+    D.mails.forEach(function (m) { if (m.moi) { moi[m.id] = 1; m.rawO = m.opens; m.rawC = m.clicks; m.opens = 0; m.clicks = 0; } });
+    if (Object.keys(moi).length) { D.opens = D.opens.filter(function (o) { return !moi[o[1]]; }); D.clicks = D.clicks.filter(function (c) { return !moi[c[1]]; }); }
+    $('err').classList.add('hide'); applyPrefsOnce(); applyMs(); fillTplSel(); render();
+  }
   function fail(e) { var b = $('err'); b.textContent = 'Impossible de lire les données : ' + (e && e.message ? e.message : e); b.classList.remove('hide'); $('refresh').disabled = false; $('refresh').textContent = 'Actualiser'; }
   function load() { GS.withSuccessHandler(setData).withFailureHandler(fail).ricochetData(); }
 
@@ -1022,7 +1639,6 @@
     ['period-home', 'period-mails'].forEach(function (id) { var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; $(id).appendChild(o); });
   });
   $('period-home').value = '30'; $('period-mails').value = '30';
-  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { show(b.dataset.v); }; });
   document.querySelectorAll('#tabs button').forEach(function (b) {
     b.onclick = function () { S.filter = b.dataset.f; document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); }); renderMails(); };
   });
@@ -1031,6 +1647,8 @@
     if (rb) { relanceOne(rb.getAttribute('data-relance'), rb); e.stopPropagation(); return; }
     var cb = e.target.closest('[data-cert]');
     if (cb) { certificat(cb.getAttribute('data-cert'), cb); e.stopPropagation(); return; }
+    var mc = e.target.closest('[data-moi]');
+    if (mc) { setIgnore(mc.getAttribute('data-moi'), mc.checked, mc); e.stopPropagation(); return; }
     if (e.target.closest('a')) return;
     var tr = e.target.closest('tr.row'); if (!tr) return;
     S.open = S.open === tr.dataset.id ? null : tr.dataset.id; renderMails();
@@ -1063,7 +1681,9 @@
     var a = b.getAttribute('data-camp');
     confirmBox(a === 'arreter' ? 'Arrêter la campagne ? Les messages déjà envoyés restent suivis.' : (D.campagne && D.campagne.etat === 'En cours' ? 'Envoyer un lot maintenant, dans la limite du jour ?' : 'Lancer la campagne ? Les premiers messages partent immédiatement, vers de vraies personnes.'), function () { campAction(a, b); });
   };
-  ['q', 'period-mails', 'cmp', 'f-from', 'f-type', 'f-sort'].forEach(function (id) { $(id).oninput = $(id).onchange = renderMails; });
+  ['q', 'f-rcp', 'f-url', 'f-d1', 'f-d2', 'f-minop', 'f-extra', 'f-pj', 'period-mails', 'cmp', 'f-from', 'f-type', 'f-sort'].forEach(function (id) { $(id).oninput = $(id).onchange = renderMails; });
+  $('f-reset').onclick = function () { resetFilters(); renderMails(); };
+  $('cert-lot').onclick = function () { certLot((S.listIds || []).slice(0, 40), $('cert-lot')); };
   $('period-home').onchange = renderHome;
   $('csv').onclick = csv;
   $('e-ccb').onclick = function () { $('e-ccbox').classList.toggle('hide'); };
@@ -1074,6 +1694,7 @@
   $('e-from').onchange = eSig; $('e-sig').onchange = eSig;
   $('e-indiv').onchange = eCount;
   $('e-file').onchange = function () { Array.prototype.slice.call(this.files).forEach(function (f) { E.atts.push(f); }); this.value = ''; renderAtts(); };
+  $('e-attl').onchange = function (ev) { var c = ev.target.closest('[data-lien]'); if (c) E.atts[+c.getAttribute('data-lien')].lien = c.checked; };
   $('e-attl').onclick = function (ev) { var a = ev.target.closest('[data-rm]'); if (!a) return; ev.preventDefault(); E.atts.splice(+a.getAttribute('data-rm'), 1); renderAtts(); };
   $('e-send').onclick = function () { eSend(false); };
   $('e-test').onclick = function () { eSend(true); };
@@ -1084,6 +1705,7 @@
   // Appli hors ligne : réaction aux changements de réseau et aux envois de la file d'attente
   window.addEventListener('rc-state', function () { render(); });
   window.addEventListener('rc-sent', function () { load(); });
+  buildNav();
   authBoot();
 })();
 </script>

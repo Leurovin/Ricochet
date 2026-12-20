@@ -1,5 +1,5 @@
 /**
- * Ricochet – verrou d'accès à l'interface (version 201226-0628)
+ * Ricochet – verrou d'accès à l'interface (version 201226-0711)
  *
  * Principe :
  *  - identifiant + mot de passe à la première ouverture (ou après plus de N jours sans utilisation : 5 par défaut) ;
@@ -160,8 +160,68 @@ function ricochetRelanceMulti(st, ids, modele) { needAuth_(st); return ricochetR
 function ricochetSetRelanceModele(st, txt) { needAuth_(st); return ricochetSetRelanceModele_(txt); }
 function ricochetSetParams(st, p) { needAuth_(st); return ricochetSetParams_(p); }
 function ricochetResumeMaintenant(st) { needAuth_(st); return ricochetResumeMaintenant_(); }
-function ricochetCertificat(st, id) { needAuth_(st); return ricochetCertificat_(id); }
+function ricochetCertificat(st, id, htmlSeul) { needAuth_(st); return ricochetCertificat_(id, !!htmlSeul); }
 function ricochetCampagne(st, action) { needAuth_(st); return ricochetCampagne_(action); }
+function ricochetModeleSave(st, m) { needAuth_(st); return ricochetModeleSave_(m); }
+function ricochetModeleDel(st, id) { needAuth_(st); return ricochetModeleDel_(id); }
+function ricochetProgrammer(st, req, quand) { needAuth_(st); return ricochetProgrammer_(req, quand); }
+function ricochetProgrammeAnnuler(st, id) { needAuth_(st); return ricochetProgrammeAnnuler_(id); }
+function ricochetSetPrefs(st, q) { needAuth_(st); return ricochetSetPrefs_(q); }
+function ricochetRapportHebdoMaintenant(st) { needAuth_(st); return ricochetRapportHebdoMaintenant_(); }
+function ricochetCampagneCfg(st) { needAuth_(st); return ricochetCampagneCfg_(); }
+function ricochetCampagneSave(st, q) { needAuth_(st); return ricochetCampagneSave_(q); }
+function ricochetCampagneDest(st, q) { needAuth_(st); return ricochetCampagneDest_(q); }
+function ricochetCampagneVerif(st) { needAuth_(st); return ricochetCampagneVerif_(); }
+function ricochetIgnorer(st, id, on) { needAuth_(st); return ricochetIgnorer_(id, on); }
+function ricochetCertificats(st, ids) { needAuth_(st); return ricochetCertificats_(ids); }
+function ricochetVerrouInfo(st) { needAuth_(st); return ricochetVerrouInfo_(); }
+function ricochetVerrouSet(st, q) { needAuth_(st); return ricochetVerrouSet_(q); }
+
+// Gestion du verrou depuis l'application : changer le PIN ou le mot de passe, la durée, fermer les sessions.
+// Chaque changement exige le mot de passe actuel. La création et la désactivation du verrou restent réservées au menu du Sheet.
+function ricochetVerrouInfo_() {
+  var c = authCfg_();
+  return { ok: true, actif: !!c, jours: authDays_(), appareils: Object.keys(authGet_('authDev', {})).length, pinMin: AUTH.PIN_MIN, pinMax: AUTH.PIN_MAX };
+}
+function ricochetVerrouSet_(q) {
+  q = q || {};
+  var c = authCfg_();
+  if (!c) return { ok: false, error: 'Le verrou n\u2019est pas défini : il se crée depuis le menu du Sheet (Ricochet > Verrou d\u2019accès).' };
+  var m = authLockedMin_();
+  if (m) return { ok: false, error: 'Trop d\u2019essais. Réessaie dans ' + m + ' min.' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, error: 'Occupé, réessaie dans un instant.' };
+  try {
+    if (!eqConst_(hashSecret_(c.uSalt, credKey_(q.user, q.pwd)), c.uHash)) {
+      var left = authFailed_();
+      return { ok: false, error: left > 0 ? 'Identifiant ou mot de passe actuel incorrect (' + left + ' essai(s) restant(s)).' : 'Trop d\u2019essais. Accès bloqué.' };
+    }
+    authSuccess_();
+    var msg = '';
+    if (q.op === 'pin') {
+      var pin = String(q.valeur || '');
+      if (pin.length < AUTH.PIN_MIN || pin.length > AUTH.PIN_MAX) return { ok: false, error: 'Le PIN doit contenir de ' + AUTH.PIN_MIN + ' à ' + AUTH.PIN_MAX + ' caractères.' };
+      c.pSalt = newToken_().slice(0, 24); c.pHash = hashSecret_(c.pSalt, pin);
+      authSet_('auth', c); authDel_('authSess');
+      msg = 'PIN modifié. Les sessions ouvertes sont fermées : saisis le nouveau PIN.';
+    } else if (q.op === 'mdp') {
+      var np = String(q.valeur || '');
+      if (np.length < 8) return { ok: false, error: 'Le mot de passe doit contenir au moins 8 caractères.' };
+      c.uSalt = newToken_().slice(0, 24); c.uHash = hashSecret_(c.uSalt, credKey_(q.user, np));
+      authSet_('auth', c); authDel_('authSess'); authDel_('authDev');
+      msg = 'Mot de passe modifié. Tous les appareils doivent se reconnecter.';
+    } else if (q.op === 'duree') {
+      var d = parseInt(q.valeur, 10);
+      if (!(d >= 1 && d <= 60)) return { ok: false, error: 'Choisis un nombre de jours entre 1 et 60.' };
+      c.days = d; authSet_('auth', c);
+      msg = 'Durée enregistrée : ' + d + ' jour(s).';
+    } else if (q.op === 'fermer') {
+      authDel_('authDev'); authDel_('authSess');
+      msg = 'Toutes les sessions et tous les appareils de confiance sont oubliés.';
+    } else return { ok: false, error: 'Opération inconnue.' };
+    return { ok: true, message: msg, info: ricochetVerrouInfo_() };
+  } finally { lock.releaseLock(); }
+}
 
 // ───────────── Menu « Ricochet > Verrou d'accès » (utilisable uniquement depuis le Sheet) ─────────────
 function ask_(ui, titre, texte) {
@@ -248,7 +308,10 @@ function rpc_(req) {
     authState: ricochetAuthState, login: ricochetLogin, pin: ricochetPin, logout: ricochetLogout,
     data: ricochetData, sync: ricochetSync, ecrireInit: ricochetEcrireInit, contacts: ricochetContacts,
     envoyer: rpcEnvoyer_, relance: ricochetRelance, relanceMulti: ricochetRelanceMulti,
-    setRelanceModele: ricochetSetRelanceModele, setParams: ricochetSetParams, resumeMaintenant: ricochetResumeMaintenant, campagne: ricochetCampagne, certificat: ricochetCertificat
+    setRelanceModele: ricochetSetRelanceModele, setParams: ricochetSetParams, resumeMaintenant: ricochetResumeMaintenant, campagne: ricochetCampagne, certificat: ricochetCertificat,
+    certificats: ricochetCertificats, ignorer: ricochetIgnorer, modeleSave: ricochetModeleSave, modeleDel: ricochetModeleDel, programmer: ricochetProgrammer, programmeAnnuler: ricochetProgrammeAnnuler,
+    setPrefs: ricochetSetPrefs, rapportHebdo: ricochetRapportHebdoMaintenant, campagneCfg: ricochetCampagneCfg, campagneSave: ricochetCampagneSave,
+    campagneDest: ricochetCampagneDest, campagneVerif: ricochetCampagneVerif, verrouInfo: ricochetVerrouInfo, verrouSet: ricochetVerrouSet
   };
   if (!table.hasOwnProperty(op)) return { ok: false, error: 'opération inconnue' };
   try { return { ok: true, r: table[op].apply(null, args) }; }
