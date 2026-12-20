@@ -214,7 +214,8 @@
     ricochetSetRelanceModele: guard(function (st, t) { return ['setRelanceModele', [st, t]]; }),
     ricochetSetParams: guard(function (st, p) { return ['setParams', [st, p]]; }),
     ricochetResumeMaintenant: guard(function (st) { return ['resumeMaintenant', [st]]; }),
-    ricochetCampagne: guard(function (st, a) { return ['campagne', [st, a]]; })
+    ricochetCampagne: guard(function (st, a) { return ['campagne', [st, a]]; }),
+    ricochetCertificat: guard(function (st, id) { return ['certificat', [st, id]]; })
   };
   // ───────── Mode démo ─────────
   function demoData() {
@@ -246,7 +247,8 @@
     ricochetSetRelanceModele: function (st, t) { return t; },
     ricochetSetParams: function (st, p) { return { ok: true, params: p }; },
     ricochetResumeMaintenant: function () { return { ok: true, message: 'Démo : aucun rapport envoyé.' }; },
-    ricochetCampagne: function () { return { ok: true, message: 'Démo : aucun message envoyé.' }; }
+    ricochetCampagne: function () { return { ok: true, message: 'Démo : aucun message envoyé.' }; },
+    ricochetCertificat: function () { return { ok: false, error: 'Le certificat PDF n\u2019est pas disponible en mode démo.' }; }
   };
 
   // ───────── google.script.run de remplacement ─────────

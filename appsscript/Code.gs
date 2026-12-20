@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 191226-1348)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 201226-0628)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -397,7 +397,7 @@ function ricochetData_() {
   }
   var camp = null;
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
-  return { version: '191226-1348', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_() };
+  return { version: '201226-0628', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_() };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -416,7 +416,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '191226-1348' });
+    if (req.action === 'ping') return out({ ok: true, v: '201226-0628' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 191226-1348) -->
+<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 201226-0628) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -408,7 +408,7 @@
     try { localStorage.setItem('ricochet.dt', AUTH.dt || ''); } catch (e) { }
     try { sessionStorage.setItem('ricochet.st', AUTH.st || ''); } catch (e) { }
   }
-  var GSN = ['ricochetData', 'ricochetSync', 'ricochetEcrireInit', 'ricochetContacts', 'ricochetEnvoyer', 'ricochetRelance', 'ricochetRelanceMulti', 'ricochetSetRelanceModele', 'ricochetSetParams', 'ricochetResumeMaintenant', 'ricochetCampagne'];
+  var GSN = ['ricochetData', 'ricochetSync', 'ricochetEcrireInit', 'ricochetContacts', 'ricochetEnvoyer', 'ricochetRelance', 'ricochetRelanceMulti', 'ricochetSetRelanceModele', 'ricochetSetParams', 'ricochetResumeMaintenant', 'ricochetCampagne', 'ricochetCertificat'];
   function isAuthErr(e) { return /(^|[^A-Za-z])AUTH([^A-Za-z]|$)/.test(String(e && e.message ? e.message : e)); }
   // Enveloppe de google.script.run : ajoute le jeton de session en premier argument et verrouille l'écran si le serveur répond « AUTH »
   function mkGS(ok, ko) {
@@ -698,6 +698,7 @@
     var cl = cks.length ? '<h3>Clics (' + cks.length + ')</h3><ul>' + cks.map(function (c) { return '<li>' + esc(fdate(c[0])) + ' : ' + esc(short(c[2], 70)) + '</li>'; }).join('') + '</ul>' : '';
     var link = m.thread ? '<a class="btn ghost" href="https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(m.thread) + '" style="text-decoration:none">Ouvrir dans Gmail</a>' : '';
     var rel = (!isRead(m) && m.thread) ? '<button class="btn" data-relance="' + esc(m.id) + '">' + (m.relance ? 'Nouveau brouillon de relance' : 'Préparer une relance') + '</button>' : '';
+    var cert = '<button class="btn ghost" data-cert="' + esc(m.id) + '">Certificat PDF</button>';
     var relInfo = m.relance ? '<div class="mut">Brouillon de relance préparé le ' + esc(fdate(m.relance)) + '.</div>' : '';
     var vd = m.verdict ? '<div class="mut">Comparaison : <b>' + esc(m.verdict) + '</b></div>' : '';
     var g = groupOf(m), gl = '';
@@ -707,7 +708,30 @@
       }).join('') + (g.length > 40 ? '<li class="mut">… et ' + (g.length - 40) + ' autres</li>' : '') + '</ul>';
     }
     var note = (!g && m.to.length > 1) ? '<div class="note">Plusieurs destinataires : le suivi indique que le courriel a été lu, mais pas par lequel d\u2019entre eux.</div>' : '';
-    return '<tr class="det"><td colspan="' + (cmp ? 5 : 4) + '"><h3>Ouvertures détectées (' + ops.length + ')</h3><ul>' + li + '</ul>' + cl + '<div class="mut">Lectures écartées : ' + m.ignored + ' (chargements automatiques et lectures par l\u2019expéditeur)</div>' + vd + gl + '<div class="mut">De : ' + esc(m.from) + '</div>' + relInfo + note + '<div class="acts">' + link + rel + '</div></td></tr>';
+    return '<tr class="det"><td colspan="' + (cmp ? 5 : 4) + '"><h3>Ouvertures détectées (' + ops.length + ')</h3><ul>' + li + '</ul>' + cl + '<div class="mut">Lectures écartées : ' + m.ignored + ' (chargements automatiques et lectures par l\u2019expéditeur)</div>' + vd + gl + '<div class="mut">De : ' + esc(m.from) + '</div>' + relInfo + note + '<div class="acts">' + cert + link + rel + '</div></td></tr>';
+  }
+
+  function flash(msg) {
+    var d = document.createElement('div'); d.setAttribute('role', 'alert'); d.textContent = msg;
+    d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;background:#7a1f1f;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.25)';
+    document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 7000);
+  }
+  // Certificat de suivi en PDF (généré par le script, téléchargé ici)
+  function certificat(id, btn) {
+    var old = btn.textContent; btn.disabled = true; btn.textContent = 'Création du PDF…';
+    var fin = function (msg) { btn.disabled = false; btn.textContent = old; if (msg) flash(msg); };
+    GS.withSuccessHandler(function (r) {
+      if (!r || !r.ok) { fin('Échec : ' + ((r && r.error) || 'réponse vide')); return; }
+      try {
+        var bin = atob(r.b64), arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+        a.download = r.name || 'certificat-ricochet.pdf';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        fin('');
+      } catch (e) { fin('Échec du téléchargement : ' + (e && e.message ? e.message : e)); }
+    }).withFailureHandler(function (e) { fin('Échec : ' + (e && e.message ? e.message : e)); }).ricochetCertificat(id);
   }
 
   function csv() {
@@ -1012,6 +1036,8 @@
   $('tb').onclick = function (e) {
     var rb = e.target.closest('[data-relance]');
     if (rb) { relanceOne(rb.getAttribute('data-relance'), rb); e.stopPropagation(); return; }
+    var cb = e.target.closest('[data-cert]');
+    if (cb) { certificat(cb.getAttribute('data-cert'), cb); e.stopPropagation(); return; }
     if (e.target.closest('a')) return;
     var tr = e.target.closest('tr.row'); if (!tr) return;
     S.open = S.open === tr.dataset.id ? null : tr.dataset.id; renderMails();

@@ -39,6 +39,7 @@ Notez la clé dans un gestionnaire de mots de passe. Ne la collez jamais dans un
 4. Créez trois fichiers, chacun avec son propre contenu :
    - `Code.gs` : contenu de `appsscript/Code.gs`. Dans `CFG`, remplacez `SERVER` par votre adresse et `KEY` par votre clé. Laissez `WEBAPP_URL` vide.
    - `Verrou.gs` : contenu de `appsscript/Verrou.gs` (nouveau fichier de script nommé `Verrou`).
+   - `Certificat.gs` : contenu de `appsscript/Certificat.gs` (nouveau fichier de script nommé `Certificat`).
    - `Interface.html` : nouveau fichier HTML nommé exactement `Interface` (sans extension), avec le contenu de `appsscript/Interface.html`.
 5. Si Apps Script signale un service introuvable (Gmail ou People), ajoutez-le avec **Services +** (« Gmail API » et « People API »).
 6. Enregistrez, rechargez le Sheet, puis menu **Ricochet > Installer** et acceptez les autorisations. Le script crée les libellés, les feuilles et une synchronisation toutes les 5 minutes.
@@ -86,7 +87,7 @@ L'extension et le serveur utilisent la clé secrète, pas le verrou.
 ## Mises à jour
 
 1. Serveur : remplacez `index.php` et `.htaccess` (ne touchez ni à `config.php` ni à `data/`).
-2. Apps Script : remplacez `Code.gs`, `Verrou.gs`, `Interface.html` et `appsscript.json`, en conservant votre clé et votre adresse dans `CFG`, puis **Nouvelle version**.
+2. Apps Script : remplacez `Code.gs`, `Verrou.gs`, `Certificat.gs`, `Interface.html` et `appsscript.json`, en conservant votre clé et votre adresse dans `CFG`, puis **Nouvelle version**.
 3. Extension : remplacez les fichiers (en conservant `secret.js` et vos adresses dans `config.js` et `manifest.json`), rechargez dans `chrome://extensions`, puis actualisez Gmail.
 
 ## Dépannage
@@ -100,7 +101,7 @@ L'extension et le serveur utilisent la clé secrète, pas le verrou.
 
 L'application hors ligne est la même interface que celle d'Apps Script, installable comme une appli. Elle n'héberge aucune donnée : tout reste dans votre Google Sheet et sur votre serveur.
 
-1. Dans Apps Script, remplacez `Code.gs`, `Verrou.gs` et `Interface.html` par les versions de ce dépôt, puis **Déployer > Gérer les déploiements > crayon > Nouvelle version**.
+1. Dans Apps Script, remplacez `Code.gs`, `Verrou.gs`, `Certificat.gs` et `Interface.html` par les versions de ce dépôt, puis **Déployer > Gérer les déploiements > crayon > Nouvelle version**.
 2. Publiez ce dépôt avec GitHub Pages (Settings > Pages > Branch `main`, dossier `/ (root)`). L'appli est alors à l'adresse `https://VOTRE-COMPTE.github.io/NOM-DU-DEPOT/app/`.
 3. Ouvrez cette adresse, collez l'**adresse de l'interface** Apps Script (celle qui se termine par `/exec?k=VOTRE_CLE`), puis connectez-vous. L'adresse est mémorisée sur l'appareil uniquement ; elle n'est jamais envoyée à GitHub.
 4. Installez l'appli (icône d'installation du navigateur, ou « Ajouter à l'écran d'accueil » sur téléphone).

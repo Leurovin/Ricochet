@@ -16,6 +16,7 @@ Les données ne passent par aucun service tiers : le serveur PHP, le Google Shee
 - **Tableau de bord** : envois par jour, heures de lecture, meilleurs destinataires, liens les plus cliqués, filtres, export CSV.
 - **Relances** : liste des courriels non lus depuis N jours, avec création d'un **brouillon** Gmail. Rien n'est jamais envoyé automatiquement.
 - **Campagnes** : publipostage par lots à partir d'une feuille, avec lien de désinscription et mention RGPD dans chaque message.
+- **Certificat PDF** : pour un courriel (ou un envoi en copies individuelles), un PDF listant les ouvertures et les clics, personne par personne, avec dates et heures.
 - **Rapport quotidien** par courriel à soi-même.
 - **Verrou d'accès** : identifiant, mot de passe et PIN pour l'interface web.
 - **Appli hors ligne (PWA)** : la même interface, installable sur ordinateur, téléphone et tablette, servie par GitHub Pages (`app/`). Elle consulte une copie locale des statistiques sans réseau et met en file d'attente les messages écrits hors ligne, envoyés au retour du réseau. Voir `docs/INSTALLATION.md`.

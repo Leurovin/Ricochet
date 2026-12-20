@@ -1,5 +1,5 @@
 /**
- * Ricochet – verrou d'accès à l'interface (version 191226-1348)
+ * Ricochet – verrou d'accès à l'interface (version 201226-0628)
  *
  * Principe :
  *  - identifiant + mot de passe à la première ouverture (ou après plus de N jours sans utilisation : 5 par défaut) ;
@@ -160,6 +160,7 @@ function ricochetRelanceMulti(st, ids, modele) { needAuth_(st); return ricochetR
 function ricochetSetRelanceModele(st, txt) { needAuth_(st); return ricochetSetRelanceModele_(txt); }
 function ricochetSetParams(st, p) { needAuth_(st); return ricochetSetParams_(p); }
 function ricochetResumeMaintenant(st) { needAuth_(st); return ricochetResumeMaintenant_(); }
+function ricochetCertificat(st, id) { needAuth_(st); return ricochetCertificat_(id); }
 function ricochetCampagne(st, action) { needAuth_(st); return ricochetCampagne_(action); }
 
 // ───────────── Menu « Ricochet > Verrou d'accès » (utilisable uniquement depuis le Sheet) ─────────────
@@ -247,7 +248,7 @@ function rpc_(req) {
     authState: ricochetAuthState, login: ricochetLogin, pin: ricochetPin, logout: ricochetLogout,
     data: ricochetData, sync: ricochetSync, ecrireInit: ricochetEcrireInit, contacts: ricochetContacts,
     envoyer: rpcEnvoyer_, relance: ricochetRelance, relanceMulti: ricochetRelanceMulti,
-    setRelanceModele: ricochetSetRelanceModele, setParams: ricochetSetParams, resumeMaintenant: ricochetResumeMaintenant, campagne: ricochetCampagne
+    setRelanceModele: ricochetSetRelanceModele, setParams: ricochetSetParams, resumeMaintenant: ricochetResumeMaintenant, campagne: ricochetCampagne, certificat: ricochetCertificat
   };
   if (!table.hasOwnProperty(op)) return { ok: false, error: 'opération inconnue' };
   try { return { ok: true, r: table[op].apply(null, args) }; }
