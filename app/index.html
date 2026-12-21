@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 211226-0527) -->
+<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 211226-0541) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -514,8 +514,11 @@
   </section>
 
   <section id="v-camp" class="hide">
-    <h1>Campagne</h1>
+    <h1>Suivi de la campagne</h1>
     <div id="c-body"></div>
+  </section>
+  <section id="v-ccreer" class="hide">
+    <h1>Créer une campagne</h1>
     <div id="c-cfg"></div>
   </section>
 </main>
@@ -557,7 +560,7 @@
     try { localStorage.setItem('ricochet.dt', AUTH.dt || ''); } catch (e) { }
     try { sessionStorage.setItem('ricochet.st', AUTH.st || ''); } catch (e) { }
   }
-  var GSN = ['ricochetData', 'ricochetSync', 'ricochetEcrireInit', 'ricochetContacts', 'ricochetEnvoyer', 'ricochetRelance', 'ricochetRelanceMulti', 'ricochetSetRelanceModele', 'ricochetSetParams', 'ricochetResumeMaintenant', 'ricochetCampagne', 'ricochetCertificat', 'ricochetCertificats', 'ricochetIgnorer', 'ricochetModeleSave', 'ricochetModeleDel', 'ricochetProgrammer', 'ricochetProgrammeAnnuler', 'ricochetSetPrefs', 'ricochetRapportHebdoMaintenant', 'ricochetCampagneCfg', 'ricochetCampagneSave', 'ricochetCampagneDest', 'ricochetCampagneVerif', 'ricochetVerrouInfo', 'ricochetVerrouSet'];
+  var GSN = ['ricochetData', 'ricochetSync', 'ricochetEcrireInit', 'ricochetContacts', 'ricochetEnvoyer', 'ricochetRelance', 'ricochetRelanceMulti', 'ricochetSetRelanceModele', 'ricochetSetParams', 'ricochetResumeMaintenant', 'ricochetCampagne', 'ricochetCertificat', 'ricochetCertificats', 'ricochetIgnorer', 'ricochetModeleSave', 'ricochetModeleDel', 'ricochetProgrammer', 'ricochetProgrammeAnnuler', 'ricochetSetPrefs', 'ricochetRapportHebdoMaintenant', 'ricochetCampagneCfg', 'ricochetCampagneSave', 'ricochetCampagneDest', 'ricochetCampagneVerif', 'ricochetCampagneImg', 'ricochetVerrouInfo', 'ricochetVerrouSet'];
   function isAuthErr(e) { return /(^|[^A-Za-z])AUTH([^A-Za-z]|$)/.test(String(e && e.message ? e.message : e)); }
   // Enveloppe de google.script.run : ajoute le jeton de session en premier argument et verrouille l'écran si le serveur répond « AUTH »
   function mkGS(ok, ko) {
@@ -975,15 +978,21 @@
     var c = D.campagne, el = $('c-body');
     if (!c) { el.innerHTML = '<div class="card"><h2>Aucune campagne préparée</h2><p>Dans le Google Sheet : menu <b>Ricochet &gt; Campagne &gt; Préparer les feuilles</b>, puis remplis l\u2019objet, le message et la liste des destinataires.</p></div>'; return; }
     var pct = c.total ? Math.round(c.envoyes / c.total * 100) : 0;
+    if (!c.envoyes && ['En cours', 'Programmée', 'Arrêtée'].indexOf(c.etat) < 0) { el.innerHTML = '<div class="card"><h2>Aucune campagne en cours</h2><p class="mut">Une campagne se prépare dans <b>Écrire &gt; Campagne</b> : message, images, destinataires, puis lancement ou programmation. Ici, tu suis les envois, les lectures et les clics.</p><button class="btn" data-goto="ccreer">Créer une campagne</button></div>'; return; }
     var etat = c.etat === 'En cours' ? '<span class="pill go">En cours</span>' : c.etat === 'Terminée' ? '<span class="pill read">Terminée</span>' : c.etat === 'Arrêtée' ? '<span class="pill warn">Arrêtée</span>' : c.etat === 'Programmée' ? '<span class="pill go">Programmée' + (c.debut ? ' · ' + esc(fdate(c.debut)) : '') + '</span>' : '<span class="pill sent">' + esc(c.etat || 'Brouillon') + '</span>';
     el.innerHTML = '<div class="card"><div class="tools" style="justify-content:space-between"><h2 style="margin:0">' + esc(c.objet || '(objet à renseigner)') + '</h2>' + etat + '</div>' +
       '<div class="tiles t4"><div class="tile"><b>' + c.total + '</b><span>destinataires</span></div><div class="tile"><b>' + c.envoyes + '</b><span>envoyés</span></div><div class="tile"><b>' + c.restants + '</b><span>restants</span></div><div class="tile"><b>' + c.lus + '</b><span>lus (clics compris)</span></div></div>' +
       '<div class="tiles t4"><div class="tile"><b>' + c.clics + '</b><span>ont cliqué</span></div><div class="tile"><b>' + c.desinscrits + '</b><span>désinscrits (au total)</span></div><div class="tile"><b>' + c.erreurs + '</b><span>erreurs</span></div><div class="tile"><b>' + c.ignores + '</b><span>ignorés (invalides, doublons)</span></div></div>' +
       '<div class="progress"><i style="width:' + pct + '%"></i></div><div class="mut">' + pct + ' % envoyés · limite ' + c.limite + ' envois par jour, la suite part chaque matin vers 8 h</div>' +
-      '<div class="tools" style="margin-top:16px"><button class="btn" data-camp="lancer">' + (c.etat === 'En cours' ? 'Envoyer un lot maintenant' : c.etat === 'Programmée' ? 'Lancer maintenant' : 'Lancer ou reprendre') + '</button>' +
-      (c.etat === 'En cours' ? '<button class="btn ghost" data-camp="arreter">Arrêter</button>' : '') + (c.etat === 'Programmée' ? '<button class="btn ghost" data-camp="arreter">Annuler la programmation</button>' : '') + '</div>' +
-      (c.etat !== 'En cours' ? '<div class="tools" style="margin-top:10px"><label class="mut" for="c-when">Ou programmer le départ :</label><input type="datetime-local" id="c-when" style="width:auto"><button class="btn ghost" data-camp="programmer">Programmer la campagne</button></div>' : '') + '<div id="c-msg">' + (S.cmsg || '') + '</div></div>' +
+      '<div class="tools" style="margin-top:16px">' + campBtns(c) + '</div><div id="c-msg">' + (S.cmsg || '') + '</div></div>' +
       '<p class="mut">Chaque message contient un lien de désinscription ; les personnes désinscrites ne reçoivent plus rien.</p>';
+  }
+  function campBtns(c) {
+    var go = '<button class="btn ghost" data-goto="ccreer">Modifier ou créer dans Écrire</button>';
+    if (c.etat === 'En cours') return '<button class="btn" data-camp="lancer">Envoyer un lot maintenant</button><button class="btn ghost" data-camp="arreter">Arrêter</button>';
+    if (c.etat === 'Programmée') return '<button class="btn" data-camp="lancer">Lancer maintenant</button><button class="btn ghost" data-camp="arreter">Annuler la programmation</button>' + go;
+    if (c.etat === 'Arrêtée') return '<button class="btn" data-camp="lancer">Reprendre</button>' + go;
+    return go;
   }
   function confirmBox(txt, yes) {
     $('m-txt').textContent = txt; $('modal').classList.remove('hide');
@@ -995,9 +1004,11 @@
     GS.withSuccessHandler(function (r) {
       btn.disabled = false;
       S.cmsg = '<div class="msg ' + (r && r.ok ? 'ok' : 'ko') + '">' + esc(r && r.ok ? (r.message || 'Fait.') : 'Impossible : ' + ((r && r.error) || 'réponse vide')) + '</div>';
-      $('c-msg').innerHTML = S.cmsg;
+      if ($('c-msg')) $('c-msg').innerHTML = S.cmsg;
+      if ($('cc-msg3')) $('cc-msg3').innerHTML = S.cmsg;
       GS.withSuccessHandler(setData).ricochetData();
-    }).withFailureHandler(function (e) { btn.disabled = false; S.cmsg = '<div class="msg ko">Échec : ' + esc(e && e.message ? e.message : e) + '</div>'; $('c-msg').innerHTML = S.cmsg; })
+      if (r && r.ok && S.view === 'ccreer' && (a === 'lancer' || a === 'programmer')) show('camp');
+    }).withFailureHandler(function (e) { btn.disabled = false; S.cmsg = '<div class="msg ko">Échec : ' + esc(e && e.message ? e.message : e) + '</div>'; if ($('c-msg')) $('c-msg').innerHTML = S.cmsg; if ($('cc-msg3')) $('cc-msg3').innerHTML = S.cmsg; })
       .ricochetCampagne(a === 'lancer' && D.campagne && D.campagne.etat === 'En cours' ? 'lot' : a, quand);
   }
 
@@ -1214,7 +1225,7 @@
   var GROUPS = [
     { id: 'home', label: 'Accueil', views: [['home', 'Tableau de bord']] },
     { id: 'suivi', label: 'Suivi', views: [['mails', 'Courriels'], ['rcp', 'Destinataires'], ['relance', 'Relances'], ['camp', 'Campagne']] },
-    { id: 'ecrire', label: 'Écrire', views: [['ecrire', 'Rédiger'], ['sched', 'Programmés'], ['tpl', 'Modèles']] },
+    { id: 'ecrire', label: 'Écrire', views: [['ecrire', 'Rédiger'], ['ccreer', 'Campagne'], ['sched', 'Programmés'], ['tpl', 'Modèles']] },
     { id: 'params', label: 'Paramètres', views: [['pset', 'Envoi et suivi'], ['prap', 'Rapports'], ['pacc', 'Accès et appareil']] }
   ];
   var VIEWS = []; GROUPS.forEach(function (g) { g.views.forEach(function (v) { VIEWS.push(v[0]); }); });
@@ -1485,6 +1496,7 @@
 
   /* ───────── Campagne : réglages, destinataires, vérification ───────── */
   function loadCampCfg() {
+    if ($('cc-msg') && !$('cc-msg').disabled) S.ccdraft = { obj: $('cc-obj').value, nom: $('cc-nom').value, de: $('cc-de').value, msg: $('cc-msg').value, pied: $('cc-pied').value };
     GS.withSuccessHandler(function (r) { S.ccfg = r; renderCampCfg(); }).withFailureHandler(function (e) { $('c-cfg').innerHTML = '<div class="msg ko">Réglages illisibles : ' + esc(e && e.message ? e.message : e) + '</div>'; }).ricochetCampagneCfg();
   }
   function cmsg(id, ok, t) { var el = $(id); if (el) el.innerHTML = t ? '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + t + '</div>' : ''; }
@@ -1492,22 +1504,28 @@
     var r = S.ccfg, el = $('c-cfg');
     if (!r) { el.innerHTML = ''; return; }
     if (!r.prepared) { el.innerHTML = '<div class="card" style="margin-top:16px"><h2>Préparer une campagne</h2><p class="mut">Crée les feuilles « Campagne » et « Destinataires » dans le Sheet, puis tout se règle ici.</p><button class="btn" id="cc-init">Préparer la campagne</button><div id="cc-msg0"></div></div>'; return; }
-    var c = r.cfg, lock = c.etat === 'En cours';
+    var c = r.cfg, lock = c.etat === 'En cours', dr = S.ccdraft || {};
     var dis = lock ? ' disabled' : '';
-    var opts = (r.aliases || []).map(function (a) { return '<option value="' + esc(a) + '"' + (a === c.de ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('');
+    var opts = (r.aliases || []).map(function (a) { return '<option value="' + esc(a) + '"' + (a === (dr.de !== undefined ? dr.de : c.de) ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('');
     var champs = ['prénom', 'nom'].concat(r.extras || []).map(function (x) { return '<button type="button" data-cvar="{{' + esc(x) + '}}">' + esc(x) + '</button>'; }).join('');
+    var imgs = (r.images || []).map(function (im) {
+      return '<tr><td><b>' + esc(im.key) + '</b> · ' + esc(im.name) + ' <span class="mut">(' + Math.max(1, Math.round(im.size / 1024)) + ' Ko)</span></td><td style="text-align:right"><button class="btn ghost" type="button" data-cimg="ins" data-k="' + esc(im.key) + '"' + dis + '>Insérer dans le message</button> <button class="btn ghost" type="button" data-cimg="del" data-k="' + esc(im.key) + '"' + dis + '>Retirer</button></td></tr>';
+    }).join('');
     var dest = (r.dest || []).slice(0, 150).map(function (d) {
       var st = d.statut ? '<span class="pill ' + (d.statut === 'Envoyé' ? 'read' : d.statut === 'Erreur' ? 'bnc' : 'sent') + '">' + esc(d.statut) + '</span>' : '<span class="mut">à envoyer</span>';
       return '<tr><td class="chkc">' + (d.statut ? '' : '<input type="checkbox" data-cdel="' + esc(d.email) + '">') + '</td><td>' + esc(d.email) + '</td><td>' + esc((d.prenom + ' ' + d.nom).trim()) + '</td><td>' + st + (d.err ? '<div class="mut">' + esc(d.err) + '</div>' : '') + '</td></tr>';
     }).join('');
     el.innerHTML =
       '<div class="card" style="margin-top:16px"><h2>Réglages de la campagne</h2>' + (lock ? '<div class="msg ko">La campagne est en cours : arrête-la pour modifier le message.</div>' : '') +
-      '<div class="fld"><label style="width:90px">Objet</label><input type="text" id="cc-obj" value="' + esc(c.objet) + '"' + dis + '></div>' +
-      '<div class="fld"><label style="width:90px">Nom affiché</label><input type="text" id="cc-nom" value="' + esc(c.nom) + '"' + dis + '></div>' +
+      '<div class="fld"><label style="width:90px">Objet</label><input type="text" id="cc-obj" value="' + esc(dr.obj !== undefined ? dr.obj : c.objet) + '"' + dis + '></div>' +
+      '<div class="fld"><label style="width:90px">Nom affiché</label><input type="text" id="cc-nom" value="' + esc(dr.nom !== undefined ? dr.nom : c.nom) + '"' + dis + '></div>' +
       '<div class="fld"><label style="width:90px">Adresse</label><select id="cc-de"' + dis + '><option value="">Mon adresse principale</option>' + opts + '</select></div>' +
-      '<textarea id="cc-msg" style="min-height:200px"' + dis + ' placeholder="Texte du message…">' + esc(c.msg) + '</textarea>' +
+      '<textarea id="cc-msg" style="min-height:200px"' + dis + ' placeholder="Texte du message…">' + esc(dr.msg !== undefined ? dr.msg : c.msg) + '</textarea>' +
       '<div class="vars"><span class="mut">Champs :</span>' + champs + '</div>' +
-      '<div class="fld" style="margin-top:12px"><label style="width:90px">Pied</label><input type="text" id="cc-pied" value="' + esc(c.pied) + '"' + dis + '></div>' +
+      '<div class="sec" style="margin-top:10px"><h3>Images</h3><p class="mut" style="margin:0 0 6px">Ajoute une image (JPEG, PNG ou GIF, 1,5 Mo au maximum, réduite automatiquement si elle est grande), puis insère-la dans le message à l\u2019endroit du curseur. Elle est jointe à chaque courriel.</p>' +
+      '<div class="tools"><label class="btn ghost" style="display:inline-block">Ajouter une image<input type="file" id="cc-img" accept="image/jpeg,image/png,image/gif" hidden></label></div>' +
+      (imgs ? '<table class="vtab"><tbody>' + imgs + '</tbody></table>' : '<p class="mut">Aucune image.</p>') + '<div id="cc-msgi"></div></div>' +
+      '<div class="fld" style="margin-top:12px"><label style="width:90px">Pied</label><input type="text" id="cc-pied" value="' + esc(dr.pied !== undefined ? dr.pied : c.pied) + '"' + dis + '></div>' +
       '<div class="mut" style="margin:-4px 0 10px 100px">Ajoutée en bas, avec le lien de désinscription obligatoire.</div>' +
       '<div class="rowf"><label for="cc-lim">Limite par jour</label><input type="number" id="cc-lim" min="1" max="500" value="' + esc(c.limite) + '" style="width:90px"><span class="mut">Gmail grand public : environ 100 envois par jour.</span></div>' +
       '<div class="tools"><button class="btn" id="cc-save">Enregistrer</button><button class="btn ghost" id="cc-verif">Vérifier avant de lancer</button><button class="btn ghost" id="cc-essai">M\u2019envoyer un essai</button></div><div id="cc-msg1"></div><div id="cc-verifbox"></div></div>' +
@@ -1516,7 +1534,43 @@
       '<table class="vtab"><tbody>' + (dest || '<tr><td class="mut">Aucun destinataire.</td></tr>') + '</tbody></table>' + (r.total > 150 ? '<p class="mut">Les 150 premiers sont affichés.</p>' : '') +
       '<div class="sec"><h3>Ajouter des destinataires</h3><p class="mut" style="margin:0 0 6px">Une personne par ligne : adresse, prénom, nom (séparés par une virgule, un point-virgule ou une tabulation). Seule l\u2019adresse est obligatoire.</p><textarea id="cc-add" style="min-height:110px" placeholder="marie@exemple.fr; Marie; DUPONT"></textarea>' +
       '<div class="tools" style="margin-top:8px"><button class="btn" id="cc-addgo">Ajouter</button><label class="btn ghost" style="display:inline-block">Importer un fichier CSV<input type="file" id="cc-file" accept=".csv,.txt" hidden></label></div>' +
-      '<div class="rowf"><input type="text" id="cc-col" placeholder="Nouvelle colonne (champ de fusion)"><button class="btn ghost" id="cc-colgo">Ajouter la colonne</button></div><div id="cc-msg2"></div></div></div>';
+      '<div class="rowf"><input type="text" id="cc-col" placeholder="Nouvelle colonne (champ de fusion)"><button class="btn ghost" id="cc-colgo">Ajouter la colonne</button></div><div id="cc-msg2"></div></div></div>' +
+      '<div class="card" style="margin-top:16px"><h2>Envoyer</h2>' +
+      (c.etat === 'En cours' ? '<p class="mut">La campagne est en cours : suis-la dans <b>Suivi &gt; Campagne</b>.</p><button class="btn" data-goto="camp">Voir le suivi</button>' :
+        (c.etat === 'Programmée' ? '<p class="mut">Campagne programmée' + (c.debut ? ' le ' + esc(fdate(c.debut)) : '') + '. Suis-la ou annule-la dans <b>Suivi &gt; Campagne</b>.</p><button class="btn" data-goto="camp">Voir le suivi</button>' :
+        '<p class="mut">Enregistre d\u2019abord les réglages, vérifie, puis lance tout de suite ou programme le départ.</p>' +
+        '<div class="tools"><button class="btn" data-camp="lancer">Lancer maintenant</button></div>' +
+        '<div class="tools" style="margin-top:10px"><label class="mut" for="c-when">Ou programmer le départ :</label><input type="datetime-local" id="c-when" style="width:auto"><button class="btn ghost" data-camp="programmer">Programmer la campagne</button></div>')) +
+      '<div id="cc-msg3">' + (S.cmsg || '') + '</div></div>';
+  }
+  function cimgAction(b) {
+    var k = b.getAttribute('data-k'), op = b.getAttribute('data-cimg');
+    if (op === 'ins') { insertAt($('cc-msg'), '\n[image:' + k + ']\n'); return; }
+    b.disabled = true;
+    GS.withSuccessHandler(function (r) {
+      if (!r || !r.ok) { b.disabled = false; cmsg('cc-msgi', false, esc((r && r.error) || 'Réponse vide')); return; }
+      loadCampCfg(); setTimeout(function () { cmsg('cc-msgi', true, 'Image retirée. Si le message la cite encore, supprime la ligne [image:' + esc(k) + '].'); }, 700);
+    }).withFailureHandler(function (e) { b.disabled = false; cmsg('cc-msgi', false, esc(e && e.message ? e.message : e)); }).ricochetCampagneImg({ op: 'retirer', key: k });
+  }
+  // Réduit une grande image avant l'envoi (1200 px de large au maximum, JPEG) ; un GIF reste tel quel
+  function imgPrepare(f, ok, ko) {
+    var lire = function (blob, nom, type) {
+      var fr = new FileReader();
+      fr.onload = function () { var d = String(fr.result); ok({ name: nom, type: type, data: d.slice(d.indexOf(',') + 1) }); };
+      fr.onerror = function () { ko('Image illisible.'); };
+      fr.readAsDataURL(blob);
+    };
+    if (f.type === 'image/gif' || f.size < 400000) { if (f.size > 1500000) { ko('Image trop lourde (1,5 Mo au maximum).'); return; } lire(f, f.name, f.type); return; }
+    var im = new Image(), url = URL.createObjectURL(f);
+    im.onload = function () {
+      var w = im.width, h = im.height, k = Math.min(1, 1200 / w), cv = document.createElement('canvas');
+      cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      var cx = cv.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (bl) { if (!bl) { ko('Image illisible.'); return; } if (bl.size > 1500000) { ko('Image trop lourde même réduite.'); return; } lire(bl, f.name.replace(/\.[^.]+$/, '') + '.jpg', 'image/jpeg'); }, 'image/jpeg', 0.85);
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); ko('Image illisible.'); };
+    im.src = url;
   }
   function ccSave(btn, after) {
     var c = S.ccfg.cfg;
@@ -1526,7 +1580,7 @@
     GS.withSuccessHandler(function (r) {
       if (btn) btn.disabled = false;
       if (!r || !r.ok) { cmsg('cc-msg1', false, esc((r && r.error) || 'Réponse vide')); return; }
-      S.ccfg = r; loadCampDataOnly(); renderCampCfg(); cmsg('cc-msg1', true, 'Réglages enregistrés.'); if (after) after();
+      S.ccdraft = null; S.ccfg = r; loadCampDataOnly(); renderCampCfg(); cmsg('cc-msg1', true, 'Réglages enregistrés.'); if (after) after();
     }).withFailureHandler(function (e) { if (btn) btn.disabled = false; cmsg('cc-msg1', false, esc(e && e.message ? e.message : e)); }).ricochetCampagneSave(q);
   }
   function loadCampDataOnly() { GS.withSuccessHandler(function (d) { var cur = S.ccfg; setData(d); }).ricochetData(); }
@@ -1554,6 +1608,8 @@
   }
   $('c-cfg').onclick = function (e) {
     var t = e.target;
+    if (t.closest('[data-camp]') || t.closest('[data-goto]')) { campClick(e); return; }
+    var ib = t.closest('[data-cimg]'); if (ib) { cimgAction(ib); return; }
     var v = t.closest('[data-cvar]'); if (v) { insertAt($('cc-msg'), v.dataset.cvar); return; }
     if (t.closest('#cc-init')) {
       GS.withSuccessHandler(function (r) { if (r && r.ok) { loadCampCfg(); loadCampDataOnly(); } else cmsg('cc-msg0', false, esc((r && r.error) || 'Réponse vide')); }).withFailureHandler(function (er) { cmsg('cc-msg0', false, esc(er && er.message ? er.message : er)); }).ricochetCampagneSave({ limite: 90 });
@@ -1593,6 +1649,19 @@
     if (t.closest('#cc-colgo')) { var nm = $('cc-col').value.trim(); if (!nm) return; ccDest({ op: 'colonne', nom: nm }, function () { return 'Colonne « ' + nm + ' » ajoutée : utilise {{' + nm + '}} dans le message.'; }); }
   };
   document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'cc-img') {
+      var fi = e.target.files[0]; e.target.value = ''; if (!fi) return;
+      cmsg('cc-msgi', true, 'Envoi de l\u2019image…');
+      imgPrepare(fi, function (q) {
+        q.op = 'ajouter';
+        GS.withSuccessHandler(function (r) {
+          if (!r || !r.ok) { cmsg('cc-msgi', false, esc((r && r.error) || 'Réponse vide')); return; }
+          var cle = r.key; loadCampCfg();
+          setTimeout(function () { if ($('cc-msg') && !$('cc-msg').disabled) insertAt($('cc-msg'), '\n[image:' + cle + ']\n'); cmsg('cc-msgi', true, 'Image ajoutée et insérée dans le message (' + esc(cle) + '). Pense à enregistrer.'); }, 800);
+        }).withFailureHandler(function (er) { cmsg('cc-msgi', false, esc(er && er.message ? er.message : er)); }).ricochetCampagneImg(q);
+      }, function (m) { cmsg('cc-msgi', false, esc(m)); });
+      return;
+    }
     if (e.target && e.target.id === 'cc-file') {
       var f = e.target.files[0]; if (!f) return;
       var rd = new FileReader(); rd.onload = function () { $('cc-add').value = String(rd.result); }; rd.readAsText(f, 'utf-8');
@@ -1618,7 +1687,7 @@
   function show(v) {
     S.view = v; var g = groupOfView(v); LASTV[g.id] = v;
     VIEWS.forEach(function (x) { var el = $('v-' + x); if (el) el.classList.toggle('hide', v !== x); });
-    if (v === 'camp') { S.ccfg = null; $('c-cfg').innerHTML = ''; loadCampCfg(); }
+    if (v === 'ccreer') { S.ccdraft = null; S.ccfg = null; $('c-cfg').innerHTML = ''; loadCampCfg(); }
     render();
   }
   function render() {
@@ -1626,7 +1695,8 @@
     if (S.view === 'home') renderHome();
     if (S.view === 'mails') renderMails();
     if (S.view === 'relance') renderRelance();
-    if (S.view === 'camp') { renderCamp(); if (S.ccfg && !document.activeElement.closest('#c-cfg')) renderCampCfg(); }
+    if (S.view === 'camp') renderCamp();
+    if (S.view === 'ccreer' && S.ccfg && !document.activeElement.closest('#c-cfg')) renderCampCfg();
     if (S.view === 'rcp') renderRcp();
     if (S.view === 'sched') renderSched();
     if (S.view === 'tpl') renderTpl();
@@ -1693,17 +1763,23 @@
     });
   };
   ['r-days', 'r-hide', 'r-camp'].forEach(function (id) { $(id).onchange = renderRelance; });
-  $('c-body').onclick = function (e) {
+  // Depuis « Écrire > Campagne » : enregistre d'abord ce qui est à l'écran (message, objet, limite)
+  function campSaveThen(fn) {
+    if (S.view === 'ccreer' && $('cc-save') && $('cc-obj') && !$('cc-obj').disabled) ccSave($('cc-save'), fn); else fn();
+  }
+  function campClick(e) {
+    var g = e.target.closest('[data-goto]'); if (g) { show(g.getAttribute('data-goto')); return; }
     var b = e.target.closest('[data-camp]'); if (!b) return;
     var a = b.getAttribute('data-camp');
     if (a === 'programmer') {
       var w = $('c-when') && $('c-when').value, t = w ? new Date(w).getTime() : 0;
-      if (!t || t < Date.now() + 60000) { S.cmsg = '<div class="msg ko">Choisis une date et une heure dans le futur.</div>'; $('c-msg').innerHTML = S.cmsg; return; }
-      confirmBox('Programmer la campagne le ' + fdate(t) + ' ? Elle partira ensuite par lots chaque jour, vers de vraies personnes. Tu peux l\u2019annuler avant.', function () { campAction('programmer', b, t); });
+      if (!t || t < Date.now() + 60000) { S.cmsg = '<div class="msg ko">Choisis une date et une heure dans le futur.</div>'; if ($('cc-msg3')) $('cc-msg3').innerHTML = S.cmsg; return; }
+      confirmBox('Programmer la campagne le ' + fdate(t) + ' ? Elle partira ensuite par lots chaque jour, vers de vraies personnes. Tu peux l\u2019annuler avant.', function () { campSaveThen(function () { campAction('programmer', b, t); }); });
       return;
     }
-    confirmBox(a === 'arreter' ? (D.campagne && D.campagne.etat === 'Programmée' ? 'Annuler la programmation ? Rien ne sera envoyé.' : 'Arrêter la campagne ? Les messages déjà envoyés restent suivis.') : (D.campagne && D.campagne.etat === 'En cours' ? 'Envoyer un lot maintenant, dans la limite du jour ?' : 'Lancer la campagne ? Les premiers messages partent immédiatement, vers de vraies personnes.'), function () { campAction(a, b); });
-  };
+    confirmBox(a === 'arreter' ? (D.campagne && D.campagne.etat === 'Programmée' ? 'Annuler la programmation ? Rien ne sera envoyé.' : 'Arrêter la campagne ? Les messages déjà envoyés restent suivis.') : (D.campagne && D.campagne.etat === 'En cours' ? 'Envoyer un lot maintenant, dans la limite du jour ?' : 'Lancer la campagne ? Les premiers messages partent immédiatement, vers de vraies personnes.'), function () { campSaveThen(function () { campAction(a, b); }); });
+  }
+  $('c-body').onclick = campClick;
   ['q', 'f-rcp', 'f-url', 'f-d1', 'f-d2', 'f-minop', 'f-extra', 'f-pj', 'period-mails', 'cmp', 'f-from', 'f-type', 'f-sort'].forEach(function (id) { $(id).oninput = $(id).onchange = renderMails; });
   $('f-reset').onclick = function () { resetFilters(); renderMails(); };
   $('cert-lot').onclick = function () { certLot((S.listIds || []).slice(0, 40), $('cert-lot')); };

@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 211226-0527)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 211226-0541)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -429,7 +429,7 @@ function ricochetData_() {
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
   var extra = {};
   try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
-  return { version: '211226-0527', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
+  return { version: '211226-0541', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -448,7 +448,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '211226-0527' });
+    if (req.action === 'ping') return out({ ok: true, v: '211226-0541' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -1123,7 +1123,9 @@ function campagneEnvoyer_(cfg, champs, email, options) {
   var id = options.id || newId_();
   var subject = merge_(cfg.objet, champs), texte = merge_(cfg.msg, champs);
   var unsubUrl = CFG.SERVER + '/u/' + id;
+  var im = campImagesPrep_(texte);
   var t = trackLinks_(texteEnHtml_(texte), id);
+  t.html = im.html(t.html);
   var pixel = '<img src="' + CFG.SERVER + '/i/' + id + '.gif" alt="" width="0" height="0" style="display:flex;width:0;height:0;border:0">';
   var corpsHtml = t.html + piedHtml_(cfg.pied, unsubUrl) + (options.essai ? '' : pixel);
   if (!options.essai) {
@@ -1134,9 +1136,10 @@ function campagneEnvoyer_(cfg, champs, email, options) {
     if (rr.getResponseCode() !== 200) throw new Error('enregistrement refusé (HTTP ' + rr.getResponseCode() + ')');
   }
   var o = { htmlBody: corpsHtml };
+  if (Object.keys(im.inline).length) o.inlineImages = im.inline;
   if (cfg.nom) o.name = cfg.nom;
   if (options.alias) o.from = options.alias;
-  GmailApp.sendEmail(email, (options.essai ? '[ESSAI] ' : '') + subject, texte + '\n\nSe désinscrire : ' + unsubUrl, o);
+  GmailApp.sendEmail(email, (options.essai ? '[ESSAI] ' : '') + subject, im.texte + '\n\nSe désinscrire : ' + unsubUrl, o);
   return id;
 }
 

@@ -15,7 +15,7 @@ Les données ne passent par aucun service tiers : le serveur PHP, le Google Shee
 - **Onglet Écrire** dans l'interface web : rédiger et envoyer avec suivi depuis un ordinateur, un téléphone ou une tablette. Expéditeurs et signatures Gmail, contacts Google, pièces jointes.
 - **Tableau de bord** : envois par jour, heures de lecture, meilleurs destinataires, liens les plus cliqués, filtres, export CSV.
 - **Relances** : liste des courriels non lus depuis N jours, avec création d'un **brouillon** Gmail. Rien n'est jamais envoyé automatiquement.
-- **Campagnes** : publipostage par lots à partir d'une feuille, avec lien de désinscription et mention RGPD dans chaque message.
+- **Campagnes** : publipostage par lots à partir d'une feuille, avec lien de désinscription et mention RGPD dans chaque message. Création dans Écrire > Campagne (images insérées dans le message, départ immédiat ou programmé), suivi dans Suivi > Campagne.
 - **Certificat PDF** : pour un courriel (ou un envoi en copies individuelles), un PDF listant les ouvertures et les clics, personne par personne, avec dates et heures.
 - **Envoi programmé**, **modèles de messages** et **publipostage** avec variables (`{{prénom}}`, `{{prénom|défaut}}`, blocs `{{si …}}`).
 - **Détection des réponses et des rebonds**, **pièces jointes en lien suivi** (Google Drive), option « ignorer mes lectures ».

@@ -228,6 +228,7 @@
     ricochetCampagneSave: guard(function (st, q) { return ['campagneSave', [st, q]]; }),
     ricochetCampagneDest: guard(function (st, q) { return ['campagneDest', [st, q]]; }),
     ricochetCampagneVerif: guard(function (st) { return ['campagneVerif', [st]]; }),
+    ricochetCampagneImg: guard(function (st, q) { return ['campagneImg', [st, q]]; }),
     ricochetVerrouInfo: guard(function (st) { return ['verrouInfo', [st]]; }),
     ricochetVerrouSet: guard(function (st, q) { return ['verrouSet', [st, q]]; })
   };
@@ -275,6 +276,7 @@
     ricochetCampagneSave: function () { return { ok: false, error: 'Démo : la campagne n\u2019est pas disponible.' }; },
     ricochetCampagneDest: function () { return { ok: false, error: 'Démo : la campagne n\u2019est pas disponible.' }; },
     ricochetCampagneVerif: function () { return { ok: false, error: 'Démo : la campagne n\u2019est pas disponible.' }; },
+    ricochetCampagneImg: function () { return { ok: false, error: 'Démo : aucune image enregistrée.' }; },
     ricochetVerrouInfo: function () { return { ok: true, actif: false, jours: 5, appareils: 0 }; },
     ricochetVerrouSet: function () { return { ok: false, error: 'Démo : le verrou n\u2019est pas disponible.' }; }
   };

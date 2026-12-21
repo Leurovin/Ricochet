@@ -1,5 +1,5 @@
 /**
- * Ricochet – suivi avancé (version 211226-0527)
+ * Ricochet – suivi avancé (version 211226-0541)
  * Fichier séparé du projet Apps Script, à nommer « Suivi ».
  *
  * Contenu : variables de message, détection des réponses et des rebonds, modèles, envois programmés,
@@ -423,6 +423,7 @@ function ricochetCampagneCfg_() {
   if (!c || !d) return res;
   var cfg = campCfg_(c);
   res.cfg = cfg;
+  res.images = campImagesListe_();
   var vals = d.getLastRow() >= 1 ? d.getDataRange().getValues() : [];
   var head = vals.length ? vals[0].map(String) : CAMP_FIXES.slice();
   res.extras = head.slice(7).filter(function (h) { return String(h).trim(); });
@@ -547,6 +548,8 @@ function ricochetCampagneVerif_() {
   if (!cfg.objet.trim()) out.avertissements.push('L\u2019objet est vide.');
   if (!cfg.msg.trim()) out.avertissements.push('Le message est vide.');
   if (!cfg.pied.trim()) out.avertissements.push('La mention de pied est vide : elle explique pourquoi la personne reçoit le message (obligatoire en pratique avec le RGPD).');
+  var citees = campImagesCitees_(cfg.msg), connues = campImages_();
+  citees.forEach(function (k) { if (!connues[k]) out.avertissements.push('Le message cite [image:' + k + '] mais cette image n\u2019existe pas : elle sera ignorée.'); });
   // Champs {{…}} sans colonne correspondante
   var known = {}; head.forEach(function (h) { if (String(h).trim()) known[normKey_(h)] = 1; }); known.prenom = 1;
   var mots = {}; (cfg.objet + ' ' + cfg.msg).replace(/\{\{\s*([^}|]+?)\s*(?:\|[^}]*)?\}\}/g, function (m, k) {
@@ -571,4 +574,77 @@ function ricochetCampagneVerif_() {
   if (out.aEnvoyer > cfg.limite) out.avertissements.push('Avec ' + cfg.limite + ' envois par jour, la campagne durera ' + Math.ceil(out.aEnvoyer / cfg.limite) + ' jours.');
   out.pret = !out.avertissements.some(function (a) { return /vide/.test(a); }) && out.aEnvoyer > 0;
   return out;
+}
+
+
+// ───────────── Campagne : images dans le message ─────────────
+// Syntaxe dans le message : [image:img1]. L'image est déposée (en privé) dans Drive, puis jointe « en ligne » à chaque courriel.
+const CAMP_IMG = { MAX: 8, MAX_OCTETS: 1500000, TYPES: ['image/jpeg', 'image/png', 'image/gif'], DOSSIER: 'Ricochet – images campagne' };
+var CAMP_BLOBS_ = {};
+
+function campImages_() { return propJson_('campImages') || {}; }
+
+function campImagesListe_() {
+  var m = campImages_();
+  return Object.keys(m).sort(function (a, b) { return parseInt(a.slice(3), 10) - parseInt(b.slice(3), 10); }).map(function (k) { return { key: k, name: m[k].name, size: m[k].size }; });
+}
+
+function ricochetCampagneImg_(q) {
+  q = q || {};
+  var m = campImages_();
+  if (q.op === 'retirer') {
+    var k = String(q.key || '');
+    if (!m[k]) return { ok: false, error: 'Image inconnue.' };
+    try { DriveApp.getFileById(m[k].id).setTrashed(true); } catch (e) { /* déjà supprimée */ }
+    delete m[k]; propSet_('campImages', m);
+    return { ok: true, images: campImagesListe_() };
+  }
+  if (q.op !== 'ajouter') return { ok: false, error: 'opération inconnue' };
+  if (Object.keys(m).length >= CAMP_IMG.MAX) return { ok: false, error: 'Huit images au maximum : retire-en une.' };
+  var type = String(q.type || '').toLowerCase();
+  if (CAMP_IMG.TYPES.indexOf(type) < 0) return { ok: false, error: 'Format accepté : JPEG, PNG ou GIF.' };
+  var bytes;
+  try { bytes = Utilities.base64Decode(String(q.data || '')); } catch (e) { return { ok: false, error: 'Image illisible.' }; }
+  if (!bytes.length) return { ok: false, error: 'Image vide.' };
+  if (bytes.length > CAMP_IMG.MAX_OCTETS) return { ok: false, error: 'Image trop lourde (' + Math.round(bytes.length / 1024) + ' Ko, maximum ' + Math.round(CAMP_IMG.MAX_OCTETS / 1024) + ' Ko).' };
+  var nom = String(q.name || 'image').replace(/[\\\/:*?"<>|]/g, '_').slice(0, 80);
+  var f = DriveApp.createFile(Utilities.newBlob(bytes, type, nom));
+  var dossier = dossierCamp_();
+  if (dossier) { try { dossier.addFile(f); DriveApp.getRootFolder().removeFile(f); } catch (e2) { /* reste à la racine */ } }
+  var n = 0; Object.keys(m).forEach(function (k) { n = Math.max(n, parseInt(k.slice(3), 10) || 0); });
+  var key = 'img' + (n + 1);
+  m[key] = { id: f.getId(), name: nom, type: type, size: bytes.length };
+  propSet_('campImages', m);
+  return { ok: true, key: key, images: campImagesListe_() };
+}
+
+function dossierCamp_() {
+  var it = DriveApp.getFoldersByName(CAMP_IMG.DOSSIER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(CAMP_IMG.DOSSIER);
+}
+
+// Clés d'images citées dans un texte
+function campImagesCitees_(texte) {
+  var cles = [], re = /\[image:(img\d+)\]/g, x;
+  while ((x = re.exec(String(texte || ''))) !== null) { if (cles.indexOf(x[1]) < 0) cles.push(x[1]); }
+  return cles;
+}
+
+// Prépare l'envoi : { html: fonction de remplacement, inline: {clé: blob}, texte: texte sans balises }
+function campImagesPrep_(texte) {
+  var cles = campImagesCitees_(texte), m = campImages_(), inline = {};
+  cles.forEach(function (k) {
+    if (!m[k]) return;
+    if (!CAMP_BLOBS_[k]) CAMP_BLOBS_[k] = DriveApp.getFileById(m[k].id).getBlob().setName(m[k].name);
+    inline[k] = CAMP_BLOBS_[k];
+  });
+  return {
+    inline: inline,
+    html: function (h) {
+      return String(h).replace(/\[image:(img\d+)\]/g, function (x, k) {
+        return inline[k] ? '<img src="cid:' + k + '" alt="' + escHtml_(m[k].name) + '" style="display:block;max-width:100%;height:auto;margin:10px 0;border:0">' : '';
+      });
+    },
+    texte: String(texte || '').replace(/\[image:img\d+\]\s*/g, '')
+  };
 }

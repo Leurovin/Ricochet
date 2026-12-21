@@ -1,5 +1,5 @@
 /**
- * Ricochet – verrou d'accès à l'interface (version 211226-0527)
+ * Ricochet – verrou d'accès à l'interface (version 211226-0541)
  *
  * Principe :
  *  - identifiant + mot de passe à la première ouverture (ou après plus de N jours sans utilisation : 5 par défaut) ;
@@ -171,6 +171,7 @@ function ricochetRapportHebdoMaintenant(st) { needAuth_(st); return ricochetRapp
 function ricochetCampagneCfg(st) { needAuth_(st); return ricochetCampagneCfg_(); }
 function ricochetCampagneSave(st, q) { needAuth_(st); return ricochetCampagneSave_(q); }
 function ricochetCampagneDest(st, q) { needAuth_(st); return ricochetCampagneDest_(q); }
+function ricochetCampagneImg(st, q) { needAuth_(st); return ricochetCampagneImg_(q); }
 function ricochetCampagneVerif(st) { needAuth_(st); return ricochetCampagneVerif_(); }
 function ricochetIgnorer(st, id, on) { needAuth_(st); return ricochetIgnorer_(id, on); }
 function ricochetCertificats(st, ids) { needAuth_(st); return ricochetCertificats_(ids); }
@@ -311,7 +312,7 @@ function rpc_(req) {
     setRelanceModele: ricochetSetRelanceModele, setParams: ricochetSetParams, resumeMaintenant: ricochetResumeMaintenant, campagne: ricochetCampagne, certificat: ricochetCertificat,
     certificats: ricochetCertificats, ignorer: ricochetIgnorer, modeleSave: ricochetModeleSave, modeleDel: ricochetModeleDel, programmer: ricochetProgrammer, programmeAnnuler: ricochetProgrammeAnnuler,
     setPrefs: ricochetSetPrefs, rapportHebdo: ricochetRapportHebdoMaintenant, campagneCfg: ricochetCampagneCfg, campagneSave: ricochetCampagneSave,
-    campagneDest: ricochetCampagneDest, campagneVerif: ricochetCampagneVerif, verrouInfo: ricochetVerrouInfo, verrouSet: ricochetVerrouSet
+    campagneDest: ricochetCampagneDest, campagneVerif: ricochetCampagneVerif, campagneImg: ricochetCampagneImg, verrouInfo: ricochetVerrouInfo, verrouSet: ricochetVerrouSet
   };
   if (!table.hasOwnProperty(op)) return { ok: false, error: 'opération inconnue' };
   try { return { ok: true, r: table[op].apply(null, args) }; }
