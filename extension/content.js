@@ -1,4 +1,4 @@
-// Ricochet – script de page Gmail (version 191226-0831)
+// Ricochet – script de page Gmail (version 211226-1538)
 // 1) Au clic sur Envoyer (ou Ctrl+Entrée, ou menu d'envoi programmé) : ajoute un pixel invisible au message et l'enregistre.
 // 1bis) Au clic sur Envoyer : une fenêtre Ricochet demande le suivi voulu (ouvertures, clics, copies individuelles dès 2 destinataires).
 // 2) Quand TU consultes un de tes messages suivis : le signale au serveur pour ne pas compter cette ouverture.
@@ -29,11 +29,31 @@
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_');
   }
 
+  const log = (...a) => { try { console.info('[Ricochet]', ...a); } catch (e) { /* rien */ } };
+
   function composeOf(el) {
     for (let c = el, i = 0; c && c !== document.body && i < 25; c = c.parentElement, i++) {
       if (c.querySelector && c.querySelector('input[name="subjectbox"]')) return c;
     }
+    // Réponse ou transfert en ligne : pas de champ « objet » dans la fenêtre. On prend le plus petit conteneur
+    // qui contient à la fois la zone de texte et un bouton Envoyer.
+    for (let c = el, i = 0; c && c !== document.body && i < 40; c = c.parentElement, i++) {
+      if (!c.querySelector || !c.querySelector(BODY_SEL)) continue;
+      const btns = c.querySelectorAll('[role="button"],[data-tooltip]');
+      for (let k = 0; k < btns.length; k++) {
+        const t = (btns[k].getAttribute('aria-label') || btns[k].getAttribute('data-tooltip') || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
+        if (/^(Envoyer|Send)(?![\wé])/i.test(t) && !/(options|planifi|programm|schedule)/i.test(t)) return c;
+      }
+    }
     return null;
+  }
+
+  // Objet d'un message sans champ « objet » (réponse en ligne) : titre du fil
+  function subjectOf(c) {
+    const i = c.querySelector('input[name="subjectbox"]');
+    if (i && i.value) return i.value;
+    const h = document.querySelector('h2.hP');
+    return h ? (h.textContent || '').trim() : '';
   }
 
   function labelOf(el) {
@@ -80,9 +100,9 @@
 
   function recipientsOf(c) {
     const set = new Set();
-    c.querySelectorAll('[data-hovercard-id]').forEach((x) => {
+    c.querySelectorAll('[data-hovercard-id],[email]').forEach((x) => {
       if (x.closest(BODY_SEL)) return;            // citation dans le corps : pas un destinataire
-      const v = (x.getAttribute('data-hovercard-id') || '').trim().toLowerCase();
+      const v = (x.getAttribute('data-hovercard-id') || x.getAttribute('email') || '').trim().toLowerCase();
       if (v.includes('@')) set.add(v);
     });
     return [...set];
@@ -92,30 +112,31 @@
   let pendingOpts = null;
   const noPixelIds = new WeakMap();
   function track(source) {
-    if (!enabled) return;
+    if (!enabled) { log('suivi ignoré : extension désactivée'); return; }
     const o = (pendingOpts && Date.now() < bypassUntil) ? pendingOpts : { opens: true, clicks: true };
     if (!o.opens && !o.clicks) return;           // « sans suivi » : rien n'est ajouté ni enregistré
     const c = composeOf(source);
-    if (!c) return;
+    if (!c) { log('suivi ignoré : fenêtre de rédaction non reconnue'); return; }
     const bodies = c.querySelectorAll(BODY_SEL);
-    if (bodies.length !== 1) return;              // sécurité : une seule fenêtre de rédaction dans ce conteneur
+    if (bodies.length !== 1) { log('suivi ignoré : ' + bodies.length + ' zones de texte dans ce conteneur'); return; }   // sécurité
     const body = bodies[0];
     let id = null;
     if (o.opens) id = ensurePixel(body);
     else { id = noPixelIds.get(body); if (!id) { id = newId(); noPixelIds.set(body, id); } }
     let links = null;
     if (o.clicks) { try { links = trackLinks(body, id); } catch (e) { links = null; } }
-    const subj = c.querySelector('input[name="subjectbox"]');
+    
     const from = c.querySelector('input[name="from"]');
     send('register', {
       id,
       links: links && links.length ? links : undefined,
       from: from ? from.value : '',
       to: recipientsOf(c),
-      subject: subj ? subj.value : '',
+      subject: subjectOf(c),
       sentAt: Date.now(),
       dev: 'web'
     });
+    log('pixel posé (' + id + ')' + (links && links.length ? ', ' + links.length + ' lien(s) suivi(s)' : ''));
   }
 
 
@@ -274,7 +295,7 @@
     if (!draftId || !body) { info('Envoi individuel impossible', ['Brouillon introuvable dans cette fenêtre. Utilise l\u2019envoi habituel.'], 'err', true); return; }
     const payload = {
       action: 'multi', draftId,
-      subject: subjEl ? subjEl.value : '',
+      subject: subjectOf(c),
       expect: recipientsOf(c),
       bodyLen: (body.innerText || '').replace(/\s+/g, ' ').trim().length,
       footer: !!opts.footer,
