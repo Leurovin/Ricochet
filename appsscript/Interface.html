@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Ricochet – interface (version 201226-0711) -->
+<!-- Ricochet – interface (version 211226-0511) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -1020,11 +1020,13 @@
   var E = { init: false, loading: false, from: [], atts: [], sigOk: true, quota: null, busy: false, contacts: [], cState: 'wait' };
   var EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i;
   function eParse(v) {
-    var list = [], bad = [];
-    String(v || '').split(/[;,\n]+/).forEach(function (x) {
-      x = x.trim(); if (!x) return;
-      var m = x.match(/<([^<>]+)>\s*$/), a = (m ? m[1] : x).trim().toLowerCase();
-      if (EMAIL_RE.test(a)) { if (list.indexOf(a) < 0) list.push(a); } else bad.push(x);
+    var list = [], bad = [], txt = String(v || ''), nom = txt.indexOf('<') >= 0;
+    // Séparateurs : virgule, point-virgule, retour à la ligne, espace, tabulation (liste collée depuis un tableur ou un courriel)
+    txt.split(/[\s;,<>"]+/).forEach(function (x) {
+      x = x.trim().replace(/^[()\[\]'.:]+|[()\[\]'.:;,]+$/g, ''); if (!x) return;
+      var a = x.toLowerCase();
+      if (EMAIL_RE.test(a)) { if (list.indexOf(a) < 0) list.push(a); }
+      else if (a.indexOf('@') >= 0 || !nom) bad.push(x);   // un mot sans @ est ignoré seulement s'il fait partie d'un nom (« Marc <adresse> »)
     });
     return { list: list, bad: bad };
   }
@@ -1529,7 +1531,14 @@
     }).withFailureHandler(function (e) { cmsg('cc-msg2', false, esc(e && e.message ? e.message : e)); }).ricochetCampagneDest(q);
   }
   function parseDest(txt) {
-    return String(txt || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(String).map(function (l) {
+    var lignes = [];
+    String(txt || '').split(/\r?\n/).forEach(function (l) {
+      l = l.trim(); if (!l) return;
+      var mots = l.split(/\s+/);   // plusieurs adresses seules sur une ligne, séparées par des espaces : une ligne par adresse
+      if (mots.length > 1 && !/[;\t,]/.test(l) && mots.every(function (w) { return w.indexOf('@') > 0; })) mots.forEach(function (w) { lignes.push(w); });
+      else lignes.push(l);
+    });
+    return lignes.map(function (l) {
       var p = l.split(/[;\t,]/).map(function (x) { return x.trim().replace(/^"|"$/g, ''); });
       if (/^email|^adresse|^mail$/i.test(p[0]) && p[0].indexOf('@') < 0) return null;
       return { email: p[0], prenom: p[1] || '', nom: p[2] || '' };
@@ -1689,6 +1698,14 @@
   $('e-ccb').onclick = function () { $('e-ccbox').classList.toggle('hide'); };
   ['e-to', 'e-cc', 'e-bcc'].forEach(function (id) {
     $(id).oninput = function () { eSuggest(this); eCount(); };
+    // Liste collée (séparée par espaces, retours à la ligne, virgules…) : mise en forme « adresse, adresse, … »
+    $(id).onpaste = function () {
+      var el = this; setTimeout(function () {
+        var p = eParse(el.value);
+        if (p.list.length > 1 && !p.bad.length) { el.value = p.list.join(', ') + ', '; eCount(); }
+        else if (p.bad.length) { eCount(); }
+      }, 0);
+    };
     $(id).onblur = function () { var b = $('s-' + id); setTimeout(function () { b.classList.add('hide'); }, 150); };
   });
   $('e-from').onchange = eSig; $('e-sig').onchange = eSig;

@@ -1,5 +1,5 @@
 /**
- * Ricochet – suivi avancé (version 201226-0711)
+ * Ricochet – suivi avancé (version 211226-0511)
  * Fichier séparé du projet Apps Script, à nommer « Suivi ».
  *
  * Contenu : variables de message, détection des réponses et des rebonds, modèles, envois programmés,

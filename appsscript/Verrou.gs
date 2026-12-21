@@ -1,5 +1,5 @@
 /**
- * Ricochet – verrou d'accès à l'interface (version 201226-0711)
+ * Ricochet – verrou d'accès à l'interface (version 211226-0511)
  *
  * Principe :
  *  - identifiant + mot de passe à la première ouverture (ou après plus de N jours sans utilisation : 5 par défaut) ;
