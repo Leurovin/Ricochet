@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ricochet",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Suivi des courriels Gmail (ouvertures et clics, hébergés sur votre propre serveur) : au clic sur Envoyer, une fenêtre propose les options de suivi et l'envoi en copies individuelles. Clic sur l'icône : activer ou désactiver.",
   "permissions": [
     "storage",
