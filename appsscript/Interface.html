@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Ricochet – interface (version 211226-0541) -->
+<!-- Ricochet – interface (version 211226-0549) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -1489,7 +1489,7 @@
 
   /* ───────── Campagne : réglages, destinataires, vérification ───────── */
   function loadCampCfg() {
-    if ($('cc-msg') && !$('cc-msg').disabled) S.ccdraft = { obj: $('cc-obj').value, nom: $('cc-nom').value, de: $('cc-de').value, msg: $('cc-msg').value, pied: $('cc-pied').value };
+    if ($('cc-msg') && !$('cc-msg').disabled) S.ccdraft = { obj: $('cc-obj').value, nom: $('cc-nom').value, de: $('cc-de').value, msg: $('cc-msg').value, pied: $('cc-pied').value, sig: $('cc-sig').checked };
     GS.withSuccessHandler(function (r) { S.ccfg = r; renderCampCfg(); }).withFailureHandler(function (e) { $('c-cfg').innerHTML = '<div class="msg ko">Réglages illisibles : ' + esc(e && e.message ? e.message : e) + '</div>'; }).ricochetCampagneCfg();
   }
   function cmsg(id, ok, t) { var el = $(id); if (el) el.innerHTML = t ? '<div class="msg ' + (ok ? 'ok' : 'ko') + '">' + t + '</div>' : ''; }
@@ -1519,7 +1519,8 @@
       '<div class="tools"><label class="btn ghost" style="display:inline-block">Ajouter une image<input type="file" id="cc-img" accept="image/jpeg,image/png,image/gif" hidden></label></div>' +
       (imgs ? '<table class="vtab"><tbody>' + imgs + '</tbody></table>' : '<p class="mut">Aucune image.</p>') + '<div id="cc-msgi"></div></div>' +
       '<div class="fld" style="margin-top:12px"><label style="width:90px">Pied</label><input type="text" id="cc-pied" value="' + esc(dr.pied !== undefined ? dr.pied : c.pied) + '"' + dis + '></div>' +
-      '<div class="mut" style="margin:-4px 0 10px 100px">Ajoutée en bas, avec le lien de désinscription obligatoire.</div>' +
+      '<div class="mut" style="margin:-4px 0 6px 100px">Facultative. Le lien « Se désinscrire » est toujours ajouté en bas de chaque message.</div>' +
+      '<label class="chk" style="margin:6px 0 10px 100px"><input type="checkbox" id="cc-sig"' + ((dr.sig !== undefined ? dr.sig : c.sig) ? ' checked' : '') + dis + '> Ajouter ma signature Gmail (celle de l\u2019adresse d\u2019expédition choisie) sous le message</label>' +
       '<div class="rowf"><label for="cc-lim">Limite par jour</label><input type="number" id="cc-lim" min="1" max="500" value="' + esc(c.limite) + '" style="width:90px"><span class="mut">Gmail grand public : environ 100 envois par jour.</span></div>' +
       '<div class="tools"><button class="btn" id="cc-save">Enregistrer</button><button class="btn ghost" id="cc-verif">Vérifier avant de lancer</button><button class="btn ghost" id="cc-essai">M\u2019envoyer un essai</button></div><div id="cc-msg1"></div><div id="cc-verifbox"></div></div>' +
       '<div class="card" style="margin-top:16px"><h2>Destinataires (' + r.total + ')</h2>' +
@@ -1568,7 +1569,7 @@
   function ccSave(btn, after) {
     var c = S.ccfg.cfg;
     var q = { limite: $('cc-lim').value };
-    if (c.etat !== 'En cours') { q.objet = $('cc-obj').value; q.nom = $('cc-nom').value; q.de = $('cc-de').value; q.msg = $('cc-msg').value; q.pied = $('cc-pied').value; }
+    if (c.etat !== 'En cours') { q.objet = $('cc-obj').value; q.nom = $('cc-nom').value; q.de = $('cc-de').value; q.msg = $('cc-msg').value; q.pied = $('cc-pied').value; q.sig = $('cc-sig').checked; }
     if (btn) btn.disabled = true;
     GS.withSuccessHandler(function (r) {
       if (btn) btn.disabled = false;

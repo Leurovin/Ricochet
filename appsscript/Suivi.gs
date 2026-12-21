@@ -1,5 +1,5 @@
 /**
- * Ricochet – suivi avancé (version 211226-0541)
+ * Ricochet – suivi avancé (version 211226-0549)
  * Fichier séparé du projet Apps Script, à nommer « Suivi ».
  *
  * Contenu : variables de message, détection des réponses et des rebonds, modèles, envois programmés,
@@ -446,7 +446,7 @@ function ricochetCampagneSave_(q) {
   if (de && aliasesEnvoi_().indexOf(de) < 0) return { ok: false, error: '« ' + de + ' » n\u2019est pas une adresse de ce compte.' };
   var lim = parseInt(q.limite, 10);
   if (!(lim >= 1 && lim <= 500)) return { ok: false, error: 'Limite par jour : de 1 à 500.' };
-  var changeContenu = ['objet', 'nom', 'msg', 'pied'].some(function (k) { return q[k] !== undefined && String(q[k]) !== String(cur[k]); }) || (q.de !== undefined && de !== cur.de);
+  var changeContenu = ['objet', 'nom', 'msg', 'pied'].some(function (k) { return q[k] !== undefined && String(q[k]) !== String(cur[k]); }) || (q.sig !== undefined && !!q.sig !== cur.sig) || (q.de !== undefined && de !== cur.de);
   if (cur.etat === 'En cours' && changeContenu) return { ok: false, error: 'La campagne est en cours : arrête-la avant de modifier le message.' };
   if (q.objet !== undefined) c.getRange(CAMP_CELLS.OBJET).setValue(String(q.objet).slice(0, 300));
   if (q.nom !== undefined) c.getRange(CAMP_CELLS.NOM).setValue(String(q.nom).slice(0, 100));
@@ -454,6 +454,7 @@ function ricochetCampagneSave_(q) {
   if (q.msg !== undefined) c.getRange(CAMP_CELLS.MSG).setValue(String(q.msg).slice(0, 40000));
   c.getRange(CAMP_CELLS.LIMITE).setValue(lim);
   if (q.pied !== undefined) c.getRange(CAMP_CELLS.PIED).setValue(String(q.pied).slice(0, 500));
+  if (q.sig !== undefined) { c.getRange(CAMP_CELLS.SIG).setValue(q.sig ? 'oui' : 'non'); if (!String(c.getRange('A10').getValue() || '')) c.getRange('A10').setValue('Signature Gmail').setFontWeight('bold'); }
   return ricochetCampagneCfg_();
 }
 
@@ -547,7 +548,7 @@ function ricochetCampagneVerif_() {
   ['invalides', 'doublons', 'desinscrits', 'rebonds'].forEach(function (k) { out[k + 'N'] = out[k].length; out[k] = out[k].slice(0, 20); });
   if (!cfg.objet.trim()) out.avertissements.push('L\u2019objet est vide.');
   if (!cfg.msg.trim()) out.avertissements.push('Le message est vide.');
-  if (!cfg.pied.trim()) out.avertissements.push('La mention de pied est vide : elle explique pourquoi la personne reçoit le message (obligatoire en pratique avec le RGPD).');
+  if (!cfg.pied.trim()) out.avertissements.push('Pas de mention de pied : seul le lien « Se désinscrire » sera ajouté en bas.');
   var citees = campImagesCitees_(cfg.msg), connues = campImages_();
   citees.forEach(function (k) { if (!connues[k]) out.avertissements.push('Le message cite [image:' + k + '] mais cette image n\u2019existe pas : elle sera ignorée.'); });
   // Champs {{…}} sans colonne correspondante

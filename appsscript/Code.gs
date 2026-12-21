@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 211226-0541)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 211226-0549)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -429,7 +429,7 @@ function ricochetData_() {
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
   var extra = {};
   try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
-  return { version: '211226-0541', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
+  return { version: '211226-0549', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -448,7 +448,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '211226-0541' });
+    if (req.action === 'ping') return out({ ok: true, v: '211226-0549' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -1053,13 +1053,13 @@ function ricochetResumeMaintenant_() {
 // ───────────────────────── Campagnes (publipostage par lots, avec désinscription) ─────────────────────────
 const CAMP = { SHEET: 'Campagne', DEST: 'Destinataires', BUDGET_MS: 270000, RESERVE: 5 };
 // Cases de la feuille « Campagne » : B2 objet, B3 nom affiché, B4 adresse d'expédition, B5 message, B6 limite par jour, B7 état, B8 identifiant, B9 mention de pied
-const CAMP_CELLS = { OBJET: 'B2', NOM: 'B3', DE: 'B4', MSG: 'B5', LIMITE: 'B6', ETAT: 'B7', ID: 'B8', PIED: 'B9' };
+const CAMP_CELLS = { OBJET: 'B2', NOM: 'B3', DE: 'B4', MSG: 'B5', LIMITE: 'B6', ETAT: 'B7', ID: 'B8', PIED: 'B9', SIG: 'B10' };
 
 function campagnePreparer() {
   var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST);
   if (!c) {
     c = ss.insertSheet(CAMP.SHEET);
-    c.getRange('A1:C9').setValues([
+    c.getRange('A1:C10').setValues([
       ['Campagne', '', 'Explications'],
       ['Objet', '', 'Objet du courriel. Peut contenir {{prénom}}.'],
       ['Nom affiché', '', 'Nom de l’expéditeur (ex. Prénom NOM).'],
@@ -1068,12 +1068,13 @@ function campagnePreparer() {
       ['Limite par jour', 90, 'Gmail grand public : environ 100 envois par jour. Les envois reprennent chaque matin jusqu’à la fin de la liste.'],
       ['État', 'Brouillon', 'Brouillon, En cours, Terminée ou Arrêtée (géré par le menu Ricochet > Campagne).'],
       ['Identifiant', '', 'Rempli automatiquement au lancement.'],
-      ['Mention de pied', 'Vous recevez ce message parce que vous figurez dans mes contacts.', 'Ajoutée en bas avec le lien de désinscription (obligatoire).']
+      ['Mention de pied', 'Vous recevez ce message parce que vous figurez dans mes contacts.', 'Facultative. Le lien « Se désinscrire » est toujours ajouté en bas.'],
+      ['Signature Gmail', 'oui', 'oui = la signature Gmail de l’adresse d’expédition est ajoutée sous le message.']
     ]);
     c.getRange('A1:C1').setFontWeight('bold').setBackground('#cf8933').setFontColor('#ffffff');
-    c.getRange('A2:A9').setFontWeight('bold');
+    c.getRange('A2:A10').setFontWeight('bold');
     c.setColumnWidth(1, 160); c.setColumnWidth(2, 460); c.setColumnWidth(3, 520);
-    c.getRange('B2:B9').setWrap(true).setVerticalAlignment('top');
+    c.getRange('B2:B10').setWrap(true).setVerticalAlignment('top');
     c.getRange('B5').setBackground('#fff8ec');
   }
   if (!d) {
@@ -1092,7 +1093,7 @@ function normKey_(s) { return String(s || '').toLowerCase().normalize('NFD').rep
 function campCfg_(c) {
   var g = function (k) { return c.getRange(CAMP_CELLS[k]).getValue(); };
   return { objet: String(g('OBJET') || ''), nom: String(g('NOM') || ''), de: String(g('DE') || '').trim().toLowerCase(), msg: String(g('MSG') || ''),
-           limite: Number(g('LIMITE')) || 90, etat: String(g('ETAT') || ''), id: String(g('ID') || ''), pied: String(g('PIED') || ''),
+           limite: Number(g('LIMITE')) || 90, etat: String(g('ETAT') || ''), id: String(g('ID') || ''), pied: String(g('PIED') || ''), sig: String(g('SIG') || '').trim().toLowerCase() === 'oui',
            debut: Number(PropertiesService.getScriptProperties().getProperty('campDebut')) || 0 };
 }
 
@@ -1127,7 +1128,8 @@ function campagneEnvoyer_(cfg, champs, email, options) {
   var t = trackLinks_(texteEnHtml_(texte), id);
   t.html = im.html(t.html);
   var pixel = '<img src="' + CFG.SERVER + '/i/' + id + '.gif" alt="" width="0" height="0" style="display:flex;width:0;height:0;border:0">';
-  var corpsHtml = t.html + piedHtml_(cfg.pied, unsubUrl) + (options.essai ? '' : pixel);
+  var sig = cfg.sig ? campSignature_(options.from) : '';
+  var corpsHtml = t.html + (sig ? '<div class="gmail_signature" style="margin-top:14px">' + sig + '</div>' : '') + piedHtml_(cfg.pied, unsubUrl) + (options.essai ? '' : pixel);
   if (!options.essai) {
     var rr = UrlFetchApp.fetch(CFG.SERVER + '/api/register', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'X-Ricochet-Key': CFG.KEY },
@@ -1139,8 +1141,19 @@ function campagneEnvoyer_(cfg, champs, email, options) {
   if (Object.keys(im.inline).length) o.inlineImages = im.inline;
   if (cfg.nom) o.name = cfg.nom;
   if (options.alias) o.from = options.alias;
-  GmailApp.sendEmail(email, (options.essai ? '[ESSAI] ' : '') + subject, im.texte + '\n\nSe désinscrire : ' + unsubUrl, o);
+  GmailApp.sendEmail(email, (options.essai ? '[ESSAI] ' : '') + subject, im.texte + (sig ? '\n\n' + sig.replace(/<br\s*\/?>|<\/(div|p)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '') + '\n\nSe désinscrire : ' + unsubUrl, o);
   return id;
+}
+
+// Signature Gmail de l'adresse d'expédition (lue une fois par lot)
+var CAMP_SIG_ = {};
+function campSignature_(from) {
+  var k = String(from || '').toLowerCase();
+  if (CAMP_SIG_[k] !== undefined) return CAMP_SIG_[k];
+  var s = '';
+  try { var m = sendAsMap_(); if (m && m[k]) s = String(m[k].signature || ''); } catch (e) { s = ''; }
+  CAMP_SIG_[k] = s;
+  return s;
 }
 
 function campagneExpediteur_(cfg) {
