@@ -1,5 +1,5 @@
 /**
- * Ricochet – verrou d'accès à l'interface (version 211226-0511)
+ * Ricochet – verrou d'accès à l'interface (version 211226-0527)
  *
  * Principe :
  *  - identifiant + mot de passe à la première ouverture (ou après plus de N jours sans utilisation : 5 par défaut) ;
@@ -161,7 +161,7 @@ function ricochetSetRelanceModele(st, txt) { needAuth_(st); return ricochetSetRe
 function ricochetSetParams(st, p) { needAuth_(st); return ricochetSetParams_(p); }
 function ricochetResumeMaintenant(st) { needAuth_(st); return ricochetResumeMaintenant_(); }
 function ricochetCertificat(st, id, htmlSeul) { needAuth_(st); return ricochetCertificat_(id, !!htmlSeul); }
-function ricochetCampagne(st, action) { needAuth_(st); return ricochetCampagne_(action); }
+function ricochetCampagne(st, action, quand) { needAuth_(st); return ricochetCampagne_(action, quand); }
 function ricochetModeleSave(st, m) { needAuth_(st); return ricochetModeleSave_(m); }
 function ricochetModeleDel(st, id) { needAuth_(st); return ricochetModeleDel_(id); }
 function ricochetProgrammer(st, req, quand) { needAuth_(st); return ricochetProgrammer_(req, quand); }

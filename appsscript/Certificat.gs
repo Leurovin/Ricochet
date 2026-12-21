@@ -1,5 +1,5 @@
 /**
- * Ricochet – certificat de suivi en PDF (version 211226-0511)
+ * Ricochet – certificat de suivi en PDF (version 211226-0527)
  * Fichier séparé du projet Apps Script, à nommer « Certificat ».
  * Le certificat reprend, personne par personne, les ouvertures, les clics, les réponses et les rebonds enregistrés pour un courriel
  * (ou pour tout un envoi en copies individuelles). Version « en lot » : un seul PDF pour plusieurs courriels.

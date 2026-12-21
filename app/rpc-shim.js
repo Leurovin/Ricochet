@@ -214,7 +214,7 @@
     ricochetSetRelanceModele: guard(function (st, t) { return ['setRelanceModele', [st, t]]; }),
     ricochetSetParams: guard(function (st, p) { return ['setParams', [st, p]]; }),
     ricochetResumeMaintenant: guard(function (st) { return ['resumeMaintenant', [st]]; }),
-    ricochetCampagne: guard(function (st, a) { return ['campagne', [st, a]]; }),
+    ricochetCampagne: guard(function (st, a, q) { return ['campagne', [st, a, q]]; }),
     ricochetCertificat: guard(function (st, id, h) { return ['certificat', [st, id, !!h]]; }),
     ricochetCertificats: guard(function (st, ids) { return ['certificats', [st, ids]]; }),
     ricochetIgnorer: guard(function (st, id, on) { return ['ignorer', [st, id, !!on]]; }),

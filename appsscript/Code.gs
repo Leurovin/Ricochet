@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 211226-0511)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 211226-0527)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -429,7 +429,7 @@ function ricochetData_() {
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
   var extra = {};
   try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
-  return { version: '211226-0511', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
+  return { version: '211226-0527', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -448,7 +448,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '211226-0511' });
+    if (req.action === 'ping') return out({ ok: true, v: '211226-0527' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -1092,7 +1092,8 @@ function normKey_(s) { return String(s || '').toLowerCase().normalize('NFD').rep
 function campCfg_(c) {
   var g = function (k) { return c.getRange(CAMP_CELLS[k]).getValue(); };
   return { objet: String(g('OBJET') || ''), nom: String(g('NOM') || ''), de: String(g('DE') || '').trim().toLowerCase(), msg: String(g('MSG') || ''),
-           limite: Number(g('LIMITE')) || 90, etat: String(g('ETAT') || ''), id: String(g('ID') || ''), pied: String(g('PIED') || '') };
+           limite: Number(g('LIMITE')) || 90, etat: String(g('ETAT') || ''), id: String(g('ID') || ''), pied: String(g('PIED') || ''),
+           debut: Number(PropertiesService.getScriptProperties().getProperty('campDebut')) || 0 };
 }
 
 // Champs du publipostage : {{prénom}}, {{prénom|cher collègue}} (valeur par défaut si vide),
@@ -1186,6 +1187,7 @@ function campagneLancer_() {
   if (!cfg.objet || !cfg.msg) return { ok: false, error: 'objet ou message vide' };
   try { campagneExpediteur_(cfg); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   if (!cfg.id) c.getRange(CAMP_CELLS.ID).setValue('camp-' + Utilities.formatDate(new Date(), 'Europe/Paris', 'yyMMdd-HHmm'));
+  campagneDebutEffacer_();
   c.getRange(CAMP_CELLS.ETAT).setValue('En cours');
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneTick') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('campagneTick').timeBased().everyDays(1).atHour(8).create();
@@ -1193,9 +1195,58 @@ function campagneLancer_() {
   return { ok: true, message: r.sent + ' message(s) envoyé(s) maintenant, ' + r.left + ' restant(s). La suite part chaque matin vers 8 h (' + cfg.limite + ' par jour au maximum).' };
 }
 
+
+// ───────────── Campagne programmée : départ à une date et une heure choisies ─────────────
+function campagneDebutEffacer_() {
+  PropertiesService.getScriptProperties().deleteProperty('campDebut');
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneDemarrer') ScriptApp.deleteTrigger(t); });
+}
+
+function campagneProgrammer_(quand) {
+  var t = Number(quand);
+  if (!(t > Date.now() + 60000)) return { ok: false, error: 'Choisis une date et une heure dans le futur (au moins une minute).' };
+  if (t > Date.now() + 366 * 86400000) return { ok: false, error: 'Date trop lointaine (un an maximum).' };
+  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST);
+  if (!c || !d) return { ok: false, error: 'feuilles non préparées (menu Ricochet > Campagne > Préparer)' };
+  var cfg = campCfg_(c);
+  if (cfg.etat === 'En cours') return { ok: false, error: 'La campagne est déjà en cours.' };
+  if (!cfg.objet || !cfg.msg) return { ok: false, error: 'objet ou message vide' };
+  try { campagneExpediteur_(cfg); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  if (d.getLastRow() < 2) return { ok: false, error: 'La liste des destinataires est vide.' };
+  campagneDebutEffacer_();
+  if (!cfg.id) c.getRange(CAMP_CELLS.ID).setValue('camp-' + Utilities.formatDate(new Date(t), 'Europe/Paris', 'yyMMdd-HHmm'));
+  PropertiesService.getScriptProperties().setProperty('campDebut', String(t));
+  c.getRange(CAMP_CELLS.ETAT).setValue('Programmée');
+  ScriptApp.newTrigger('campagneDemarrer').timeBased().at(new Date(t)).create();
+  var quand2 = Utilities.formatDate(new Date(t), 'Europe/Paris', "dd/MM/yyyy 'à' HH:mm");
+  return { ok: true, message: 'Campagne programmée le ' + quand2 + '. Les premiers messages partent à ce moment-là, puis la suite chaque jour à la même heure (' + cfg.limite + ' par jour au maximum). Tu peux l\u2019annuler tant qu\u2019elle n\u2019est pas partie.' };
+}
+
+// Déclenché à l'heure choisie
+function campagneDemarrer() {
+  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET);
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneDemarrer') ScriptApp.deleteTrigger(t); });
+  if (!c) return;
+  var cfg = campCfg_(c);
+  if (cfg.etat !== 'Programmée') return;                       // annulée entre-temps
+  PropertiesService.getScriptProperties().deleteProperty('campDebut');
+  try {
+    campagneExpediteur_(cfg);
+    c.getRange(CAMP_CELLS.ETAT).setValue('En cours');
+    var h = Number(Utilities.formatDate(new Date(), 'Europe/Paris', 'H'));
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneTick') ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger('campagneTick').timeBased().everyDays(1).atHour(h).create();
+    campagneTick();
+  } catch (e) {
+    c.getRange(CAMP_CELLS.ETAT).setValue('Brouillon');
+    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Ricochet : la campagne programmée n\u2019a pas démarré', 'Raison : ' + String(e && e.message ? e.message : e) + '\nElle repasse en brouillon : ouvre Ricochet > Suivi > Campagne pour la relancer.'); } catch (e2) { /* rien */ }
+  }
+}
+
 function campagneArreter_() {
   var c = getSS_().getSheetByName(CAMP.SHEET);
   if (c) c.getRange(CAMP_CELLS.ETAT).setValue('Arrêtée');
+  campagneDebutEffacer_();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneTick') ScriptApp.deleteTrigger(t); });
   return { ok: true };
 }
@@ -1264,13 +1315,14 @@ function campagneStats_(ss, rows) {
   var lus = 0, clics = 0;
   if (cfg.id) rows.forEach(function (r) { if (String(r[C.GROUP]) === cfg.id) { if (Number(r[C.OPENS]) > 0 || Number(r[C.CLICKS]) > 0) lus++; if (Number(r[C.CLICKS]) > 0) clics++; } });
   var un = ss.getSheetByName(CFG.UNSUB), nun = un ? Math.max(0, un.getLastRow() - 1) : 0;
-  return { id: cfg.id, objet: cfg.objet, etat: cfg.etat, limite: cfg.limite, total: st.total, envoyes: st.envoyes, restants: st.total - st.envoyes - st.erreurs - st.desinscrits - st.invalides - st.doublons,
+  return { id: cfg.id, objet: cfg.objet, etat: cfg.etat, debut: cfg.debut, limite: cfg.limite, total: st.total, envoyes: st.envoyes, restants: st.total - st.envoyes - st.erreurs - st.desinscrits - st.invalides - st.doublons,
            erreurs: st.erreurs, desinscrits: nun, ignores: st.desinscrits + st.invalides + st.doublons, lus: lus, clics: clics };
 }
 
-function ricochetCampagne_(action) {
+function ricochetCampagne_(action, quand) {
   try {
     if (action === 'lancer') return campagneLancer_();
+    if (action === 'programmer') return campagneProgrammer_(quand);
     if (action === 'arreter') return campagneArreter_();
     if (action === 'essai') return campagneEssai_();
     if (action === 'lot') { var r = campagneTick(); return { ok: true, message: r.sent + ' envoyé(s), ' + r.left + ' restant(s)' }; }

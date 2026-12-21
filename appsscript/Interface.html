@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Ricochet – interface (version 211226-0511) -->
+<!-- Ricochet – interface (version 211226-0527) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -968,13 +968,14 @@
     var c = D.campagne, el = $('c-body');
     if (!c) { el.innerHTML = '<div class="card"><h2>Aucune campagne préparée</h2><p>Dans le Google Sheet : menu <b>Ricochet &gt; Campagne &gt; Préparer les feuilles</b>, puis remplis l\u2019objet, le message et la liste des destinataires.</p></div>'; return; }
     var pct = c.total ? Math.round(c.envoyes / c.total * 100) : 0;
-    var etat = c.etat === 'En cours' ? '<span class="pill go">En cours</span>' : c.etat === 'Terminée' ? '<span class="pill read">Terminée</span>' : c.etat === 'Arrêtée' ? '<span class="pill warn">Arrêtée</span>' : '<span class="pill sent">' + esc(c.etat || 'Brouillon') + '</span>';
+    var etat = c.etat === 'En cours' ? '<span class="pill go">En cours</span>' : c.etat === 'Terminée' ? '<span class="pill read">Terminée</span>' : c.etat === 'Arrêtée' ? '<span class="pill warn">Arrêtée</span>' : c.etat === 'Programmée' ? '<span class="pill go">Programmée' + (c.debut ? ' · ' + esc(fdate(c.debut)) : '') + '</span>' : '<span class="pill sent">' + esc(c.etat || 'Brouillon') + '</span>';
     el.innerHTML = '<div class="card"><div class="tools" style="justify-content:space-between"><h2 style="margin:0">' + esc(c.objet || '(objet à renseigner)') + '</h2>' + etat + '</div>' +
       '<div class="tiles t4"><div class="tile"><b>' + c.total + '</b><span>destinataires</span></div><div class="tile"><b>' + c.envoyes + '</b><span>envoyés</span></div><div class="tile"><b>' + c.restants + '</b><span>restants</span></div><div class="tile"><b>' + c.lus + '</b><span>lus (clics compris)</span></div></div>' +
       '<div class="tiles t4"><div class="tile"><b>' + c.clics + '</b><span>ont cliqué</span></div><div class="tile"><b>' + c.desinscrits + '</b><span>désinscrits (au total)</span></div><div class="tile"><b>' + c.erreurs + '</b><span>erreurs</span></div><div class="tile"><b>' + c.ignores + '</b><span>ignorés (invalides, doublons)</span></div></div>' +
       '<div class="progress"><i style="width:' + pct + '%"></i></div><div class="mut">' + pct + ' % envoyés · limite ' + c.limite + ' envois par jour, la suite part chaque matin vers 8 h</div>' +
-      '<div class="tools" style="margin-top:16px"><button class="btn" data-camp="lancer">' + (c.etat === 'En cours' ? 'Envoyer un lot maintenant' : 'Lancer ou reprendre') + '</button>' +
-      (c.etat === 'En cours' ? '<button class="btn ghost" data-camp="arreter">Arrêter</button>' : '') + '</div><div id="c-msg">' + (S.cmsg || '') + '</div></div>' +
+      '<div class="tools" style="margin-top:16px"><button class="btn" data-camp="lancer">' + (c.etat === 'En cours' ? 'Envoyer un lot maintenant' : c.etat === 'Programmée' ? 'Lancer maintenant' : 'Lancer ou reprendre') + '</button>' +
+      (c.etat === 'En cours' ? '<button class="btn ghost" data-camp="arreter">Arrêter</button>' : '') + (c.etat === 'Programmée' ? '<button class="btn ghost" data-camp="arreter">Annuler la programmation</button>' : '') + '</div>' +
+      (c.etat !== 'En cours' ? '<div class="tools" style="margin-top:10px"><label class="mut" for="c-when">Ou programmer le départ :</label><input type="datetime-local" id="c-when" style="width:auto"><button class="btn ghost" data-camp="programmer">Programmer la campagne</button></div>' : '') + '<div id="c-msg">' + (S.cmsg || '') + '</div></div>' +
       '<p class="mut">Chaque message contient un lien de désinscription ; les personnes désinscrites ne reçoivent plus rien.</p>';
   }
   function confirmBox(txt, yes) {
@@ -982,7 +983,7 @@
     $('m-yes').onclick = function () { $('modal').classList.add('hide'); yes(); };
     $('m-no').onclick = function () { $('modal').classList.add('hide'); };
   }
-  function campAction(a, btn) {
+  function campAction(a, btn, quand) {
     btn.disabled = true;
     GS.withSuccessHandler(function (r) {
       btn.disabled = false;
@@ -990,7 +991,7 @@
       $('c-msg').innerHTML = S.cmsg;
       GS.withSuccessHandler(setData).ricochetData();
     }).withFailureHandler(function (e) { btn.disabled = false; S.cmsg = '<div class="msg ko">Échec : ' + esc(e && e.message ? e.message : e) + '</div>'; $('c-msg').innerHTML = S.cmsg; })
-      .ricochetCampagne(a === 'lancer' && D.campagne && D.campagne.etat === 'En cours' ? 'lot' : a);
+      .ricochetCampagne(a === 'lancer' && D.campagne && D.campagne.etat === 'En cours' ? 'lot' : a, quand);
   }
 
   /* ───────── Paramètres ───────── */
@@ -1688,7 +1689,13 @@
   $('c-body').onclick = function (e) {
     var b = e.target.closest('[data-camp]'); if (!b) return;
     var a = b.getAttribute('data-camp');
-    confirmBox(a === 'arreter' ? 'Arrêter la campagne ? Les messages déjà envoyés restent suivis.' : (D.campagne && D.campagne.etat === 'En cours' ? 'Envoyer un lot maintenant, dans la limite du jour ?' : 'Lancer la campagne ? Les premiers messages partent immédiatement, vers de vraies personnes.'), function () { campAction(a, b); });
+    if (a === 'programmer') {
+      var w = $('c-when') && $('c-when').value, t = w ? new Date(w).getTime() : 0;
+      if (!t || t < Date.now() + 60000) { S.cmsg = '<div class="msg ko">Choisis une date et une heure dans le futur.</div>'; $('c-msg').innerHTML = S.cmsg; return; }
+      confirmBox('Programmer la campagne le ' + fdate(t) + ' ? Elle partira ensuite par lots chaque jour, vers de vraies personnes. Tu peux l\u2019annuler avant.', function () { campAction('programmer', b, t); });
+      return;
+    }
+    confirmBox(a === 'arreter' ? (D.campagne && D.campagne.etat === 'Programmée' ? 'Annuler la programmation ? Rien ne sera envoyé.' : 'Arrêter la campagne ? Les messages déjà envoyés restent suivis.') : (D.campagne && D.campagne.etat === 'En cours' ? 'Envoyer un lot maintenant, dans la limite du jour ?' : 'Lancer la campagne ? Les premiers messages partent immédiatement, vers de vraies personnes.'), function () { campAction(a, b); });
   };
   ['q', 'f-rcp', 'f-url', 'f-d1', 'f-d2', 'f-minop', 'f-extra', 'f-pj', 'period-mails', 'cmp', 'f-from', 'f-type', 'f-sort'].forEach(function (id) { $(id).oninput = $(id).onchange = renderMails; });
   $('f-reset').onclick = function () { resetFilters(); renderMails(); };
