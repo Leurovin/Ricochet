@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 211226-0549) -->
+<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 211226-1736) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -142,6 +142,12 @@
     td { border: 0; padding: 3px 10px; }
     tr.det td { padding: 12px; }
     input[type=search] { min-width: 0; flex: 1; }
+    #rc-tb tr.row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; }
+    #rc-tb tr.row td:first-child { flex: 0 0 100%; width: 100%; }
+    #rc-tb tr.row td[data-l] { display: inline-block; width: auto; padding: 2px 10px 2px 10px; font-size: 13px; border-right: 1px solid var(--line); }
+    #rc-tb tr.row td[data-d] { display: inline-block; width: auto; padding: 2px 10px; font-size: 13px; color: var(--mut); }
+    #rc-tb tr.row td[data-l]::after { content: ' ' attr(data-l); color: var(--mut); }
+    #rc-tb tr.row td[data-d]::before { content: attr(data-d) ' '; }
   }
   .subbar { max-width: 1180px; margin: 0 auto; padding: 0 20px 8px; display: flex; gap: 4px; flex-wrap: wrap; }
   .subbar:empty { display: none; }
@@ -1308,7 +1314,7 @@
     $('rc-count').textContent = list.length + ' destinataire' + (list.length > 1 ? 's' : '');
     $('rc-tb').innerHTML = list.slice(0, 300).map(function (r) {
       var warn = r.bnc ? ' <span class="pill bnc">Rebond</span>' : '';
-      return '<tr class="row" data-rc="' + esc(r.e) + '"><td><div class="sub">' + esc(r.n || r.e) + warn + '</div>' + (r.n ? '<div class="mut">' + esc(r.e) + '</div>' : '') + '</td><td>' + r.sent + '</td><td>' + r.read + (r.shared ? ' <span class="mut" title="Lectures sur des courriels envoyés à plusieurs, non attribuables">(+' + r.shared + ' partagé' + (r.shared > 1 ? 's' : '') + ')</span>' : '') + '</td><td>' + r.click + '</td><td>' + r.rep + '</td><td>' + esc(fdate(r.last)) + '</td></tr>';
+      return '<tr class="row" data-rc="' + esc(r.e) + '"><td><div class="sub">' + esc(r.n || r.e) + warn + '</div>' + (r.n ? '<div class="mut">' + esc(r.e) + '</div>' : '') + '</td><td data-l="' + (r.sent > 1 ? 'envoyés' : 'envoyé') + '">' + r.sent + '</td><td data-l="' + (r.read > 1 ? 'lus' : 'lu') + '">' + r.read + (r.shared ? ' <span class="mut" title="Lectures sur des courriels envoyés à plusieurs, non attribuables">(+' + r.shared + ' partagé' + (r.shared > 1 ? 's' : '') + ')</span>' : '') + '</td><td data-l="' + (r.click > 1 ? 'clics' : 'clic') + '">' + r.click + '</td><td data-l="' + (r.rep > 1 ? 'réponses' : 'réponse') + '">' + r.rep + '</td><td data-d="envoi :">' + esc(fdate(r.last)) + '</td></tr>';
     }).join('');
     $('rc-none').classList.toggle('hide', list.length > 0);
     var f = S.rcOpen && map[S.rcOpen];
