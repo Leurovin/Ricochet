@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 211226-1736) -->
+<!-- Ricochet – appli hors ligne, construite à partir de l'interface (version 221226-0432) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -56,6 +56,7 @@
   .feed .t strong { font-weight: 600; }
   .feed .t em { font-style: normal; color: var(--o5); font-weight: 600; }
   .feed small { color: var(--mut); display: block; margin-top: 2px; }
+  .feed .cnt { display: inline-block; background: var(--o2); color: #6a4410; border-radius: 10px; padding: 0 8px; font-size: 12px; font-weight: 700; margin-left: 6px; vertical-align: 1px; }
   .empty { color: var(--mut); padding: 26px 6px; text-align: center; }
   .tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
   .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
@@ -221,6 +222,7 @@
       <div class="card">
         <h2>Activité récente</h2>
         <ul class="feed" id="feed"></ul>
+        <button class="btn ghost hide" id="feed-more" type="button" style="margin-top:10px"></button>
       </div>
       <div class="card">
         <div class="tools" style="justify-content:space-between;margin-bottom:10px">
@@ -784,21 +786,32 @@
     $('s-delay-t').textContent = dn ? 'Délai moyen avant lecture : ' + dur(dsum / dn) : '';
 
     var byId = {}; D.mails.forEach(function (m) { byId[m.id] = m; });
-    var nth = {}, items = [];
-    D.opens.slice().sort(function (a, b) { return a[0] - b[0]; }).forEach(function (o) {
-      nth[o[1]] = (nth[o[1]] || 0) + 1;
-      if (byId[o[1]]) items.push({ t: o[0], m: byId[o[1]], n: nth[o[1]], k: 'open' });
-    });
-    D.clicks.forEach(function (c) { if (byId[c[1]]) items.push({ t: c[0], m: byId[c[1]], k: 'click', u: c[2] }); });
+    // Un courriel ouvert (ou cliqué) plusieurs fois = une seule ligne, avec une bulle « ×n »
+    var groups = {}, items = [];
+    function addG(kind, t, m, u) {
+      var key = kind + '|' + m.id, g = groups[key];
+      if (!g) { g = groups[key] = { t: t, m: m, k: kind, n: 0, u: u }; items.push(g); }
+      g.n++; if (t > g.t) { g.t = t; g.u = u; }
+    }
+    D.opens.forEach(function (o) { if (byId[o[1]]) addG('open', o[0], byId[o[1]]); });
+    D.clicks.forEach(function (c) { if (byId[c[1]]) addG('click', c[0], byId[c[1]], c[2]); });
     items.sort(function (a, b) { return b.t - a.t; });
-    $('feed').innerHTML = items.slice(0, 30).map(function (it) {
+    var LIM = 6, all = !!S.feedAll, shown = all ? items.slice(0, 100) : items.slice(0, LIM);
+    $('feed').innerHTML = shown.map(function (it) {
       var to = it.m.to.length ? it.m.to.map(who).slice(0, 2).join(', ') + (it.m.to.length > 2 ? ' +' + (it.m.to.length - 2) : '') : 'Un destinataire';
       var txt = it.k === 'click'
         ? '<strong>' + esc(to) + '</strong> a cliqué sur <em>' + esc(short(it.u, 40)) + '</em> dans <em>«\u00a0' + esc(it.m.subject || '(sans objet)') + '\u00a0»</em>'
         : '<strong>' + esc(to) + '</strong> a ouvert votre e-mail <em>«\u00a0' + esc(it.m.subject || '(sans objet)') + '\u00a0»</em>';
-      var sm = it.k === 'click' ? ago(it.t) : ago(it.t) + ' · ' + (it.n === 1 ? '1re fois' : it.n + 'e fois');
-      return '<li><div class="av">' + esc(initial(it.m.to[0] || '?')) + '<i' + (it.k === 'click' ? ' style="background:#2d6cc0"' : '') + '></i></div><div class="t">' + txt + '<small>' + sm + '</small></div></li>';
+      var bub = it.n > 1 ? ' <span class="cnt" title="' + it.n + (it.k === 'click' ? ' clics' : ' ouvertures') + '">\u00d7' + it.n + '</span>' : '';
+      var sm = (it.n > 1 ? 'dernière : ' : '') + ago(it.t);
+      return '<li><div class="av">' + esc(initial(it.m.to[0] || '?')) + '<i' + (it.k === 'click' ? ' style="background:#2d6cc0"' : '') + '></i></div><div class="t">' + txt + bub + '<small>' + sm + '</small></div></li>';
     }).join('') || '<li class="empty" style="display:block;width:100%">Aucune activité pour l\u2019instant.</li>';
+    var fm = $('feed-more');
+    if (items.length > LIM) {
+      fm.classList.remove('hide');
+      fm.textContent = all ? 'Réduire' : 'Voir toute l\u2019activité (' + items.length + ')';
+      fm.onclick = function () { S.feedAll = !S.feedAll; renderHome(); };
+    } else fm.classList.add('hide');
 
     // Envois par jour (14 jours)
     var d0 = new Date(D.now); d0.setHours(0, 0, 0, 0);

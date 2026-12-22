@@ -1,6 +1,6 @@
-// Ricochet – service worker de l'appli hors ligne (version 211226-1734)
+// Ricochet – service worker de l'appli hors ligne (version 221226-0833)
 // Met en cache uniquement les fichiers de l'appli (même origine). Les appels vers Google ne sont jamais interceptés.
-const CACHE = 'ricochet-app-211226-1734';
+const CACHE = 'ricochet-app-221226-0833';
 const SHELL = ['./', 'index.html', 'rpc-shim.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
