@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 211226-0549)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 221226-0945)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -429,7 +429,7 @@ function ricochetData_() {
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
   var extra = {};
   try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
-  return { version: '211226-0549', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
+  return { version: '221226-0945', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -448,7 +448,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '211226-0549' });
+    if (req.action === 'ping') return out({ ok: true, v: '221226-0945' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -520,7 +520,9 @@ function multiSendLocked_(req) {
   }
   if (!req.skipChecks && req.bodyLen != null) {
     var pl = String(msg.getPlainBody() || '').replace(/\s+/g, ' ').trim().length, bl = Number(req.bodyLen) || 0;
-    if (Math.abs(pl - bl) > 0.35 * Math.max(pl, bl) + 40) return { ok: false, retry: true, error: 'le texte enregistré ne correspond pas encore au message à l\u2019écran' };
+    // On ne refuse que si le brouillon enregistré est NETTEMENT plus court que l'écran (enregistrement pas fini).
+    // Plus long = normal : le texte cité d'une réponse ou d'un transfert est replié à l'écran mais présent dans le brouillon.
+    if (pl < 0.65 * bl - 40) return { ok: false, retry: true, error: 'le texte enregistré ne correspond pas encore au message à l\u2019écran' };
   }
   if (all.length < 2) return { ok: false, error: 'moins de 2 destinataires : envoi normal' };
   if (all.length > MULTI.MAX_COPIES) return { ok: false, error: 'trop de destinataires (' + all.length + ', maximum ' + MULTI.MAX_COPIES + ') : utilise une campagne' };
