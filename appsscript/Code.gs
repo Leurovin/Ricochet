@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 221226-1002)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 221226-1415)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -429,7 +429,7 @@ function ricochetData_() {
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
   var extra = {};
   try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
-  return { version: '221226-1002', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
+  return { version: '221226-1415', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -448,7 +448,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '221226-1002' });
+    if (req.action === 'ping') return out({ ok: true, v: '221226-1415' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -491,7 +491,13 @@ function b64bytes_(data) {
 // Pièces jointes et images incorporées du brouillon (service Gmail avancé : conserve les identifiants cid)
 function collectParts_(messageId, html) {
   var m = Gmail.Users.Messages.get('me', messageId, { format: 'full' });
-  var atts = [], inl = {};
+  var atts = [], inl = {}, gm = null;
+  function viaGmailApp(name, type) {          // repli : lecture par GmailApp, retrouvée par nom de fichier
+    if (!gm) gm = GmailApp.getMessageById(messageId).getAttachments({ includeInlineImages: true, includeAttachments: true });
+    for (var i = 0; i < gm.length; i++) if (gm[i].getName() === name && (!type || gm[i].getContentType() === type)) return gm[i].copyBlob();
+    for (var j = 0; j < gm.length; j++) if (gm[j].getName() === name) return gm[j].copyBlob();
+    return null;
+  }
   (function walk(p) {
     if (!p) return;
     var h = {};
@@ -499,8 +505,15 @@ function collectParts_(messageId, html) {
     var aid = p.body && p.body.attachmentId;
     var inlineData = !aid && p.filename && p.body && p.body.data;      // petite pièce jointe : données dans le message lui-même
     if (aid || inlineData) {
-      var data = aid ? Gmail.Users.Messages.Attachments.get('me', messageId, aid).data : p.body.data;
-      var blob = Utilities.newBlob(b64bytes_(data), p.mimeType, p.filename || 'piece-jointe');
+      var name = p.filename || 'piece-jointe', blob = null, why = '';
+      try {
+        var data = aid ? Gmail.Users.Messages.Attachments.get('me', messageId, aid).data : p.body.data;
+        blob = Utilities.newBlob(b64bytes_(data), p.mimeType, name);
+      } catch (e1) {
+        why = String(e1 && e1.message ? e1.message : e1);
+        try { blob = viaGmailApp(name, p.mimeType); } catch (e2) { why += ' / ' + e2; }
+      }
+      if (!blob) throw new Error('pièce jointe illisible (' + name + ', ' + p.mimeType + ') : ' + why);
       var cid = String(h['content-id'] || '').replace(/^<|>$/g, '');
       if (cid && html.indexOf('cid:' + cid) >= 0) inl[cid] = blob; else atts.push(blob);
     }
@@ -547,8 +560,10 @@ function multiSendLocked_(req) {
     opts.from = fromAddr;
   }
 
-  var html = msg.getBody();
-  var parts = collectParts_(msg.getId(), html);
+  var html;
+  try { html = msg.getBody(); } catch (eh) { return { ok: false, error: 'lecture du texte du brouillon : ' + (eh && eh.message ? eh.message : eh) }; }
+  var parts;
+  try { parts = collectParts_(msg.getId(), html); } catch (ep) { return { ok: false, error: 'lecture des pièces jointes : ' + (ep && ep.message ? ep.message : ep) }; }
   if (parts.attachments.length) opts.attachments = parts.attachments;
   if (Object.keys(parts.inline).length) opts.inlineImages = parts.inline;
 
