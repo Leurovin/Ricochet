@@ -1,0 +1,17 @@
+# Ricochet – routage et protections (OVH / Apache)
+Options -Indexes
+RewriteEngine On
+RewriteRule ^i/([A-Za-z0-9_-]{8,32})\.gif$ index.php?route=pixel&id=$1 [L,QSA]
+RewriteRule ^l/([A-Za-z0-9_-]{8,32})/([0-9]{1,3})$ index.php?route=click&id=$1&n=$2 [L,QSA]
+RewriteRule ^u/([A-Za-z0-9_-]{8,32})$ index.php?route=unsub&id=$1 [L,QSA]
+RewriteRule ^api/(register|selfview|events|ping)$ index.php?route=$1 [L,QSA]
+
+<FilesMatch "^(config\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+  </IfModule>
+</FilesMatch>

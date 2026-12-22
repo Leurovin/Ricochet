@@ -1,0 +1,12 @@
+# Fichiers contenant la clé secrète : à ne jamais publier
+serveur/config.php
+extension/secret.js
+
+# Journal des événements (données de vos destinataires)
+serveur/data/*
+!serveur/data/.htaccess
+
+# Éditeur et système
+.DS_Store
+Thumbs.db
+*.zip

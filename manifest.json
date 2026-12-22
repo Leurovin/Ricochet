@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Ricochet",
+  "version": "1.2.2",
+  "description": "Suivi des courriels Gmail (ouvertures et clics, hébergés sur votre propre serveur) : au clic sur Envoyer, une fenêtre propose les options de suivi et l'envoi en copies individuelles. Clic sur l'icône : activer ou désactiver.",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://ricochet.example.com/*",
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "js": [
+        "config.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Ricochet : suivi des ouvertures (cliquer pour activer ou désactiver)",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
