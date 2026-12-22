@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 221226-0945)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 221226-1002)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -429,7 +429,7 @@ function ricochetData_() {
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
   var extra = {};
   try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
-  return { version: '221226-0945', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
+  return { version: '221226-1002', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -448,7 +448,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '221226-0945' });
+    if (req.action === 'ping') return out({ ok: true, v: '221226-1002' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -481,6 +481,13 @@ function newId_() {
   return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, Utilities.getUuid())).replace(/[^A-Za-z0-9_-]/g, '').substring(0, 12);
 }
 
+// Décodage tolérant du base64 renvoyé par Gmail (variante web-safe ou classique, avec ou sans « = »)
+function b64bytes_(data) {
+  var t = String(data || '').replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  while (t.length % 4) t += '=';
+  try { return Utilities.base64Decode(t); } catch (e1) { return Utilities.base64DecodeWebSafe(String(data || '').replace(/\s+/g, '')); }
+}
+
 // Pièces jointes et images incorporées du brouillon (service Gmail avancé : conserve les identifiants cid)
 function collectParts_(messageId, html) {
   var m = Gmail.Users.Messages.get('me', messageId, { format: 'full' });
@@ -490,9 +497,10 @@ function collectParts_(messageId, html) {
     var h = {};
     (p.headers || []).forEach(function (x) { h[String(x.name).toLowerCase()] = x.value; });
     var aid = p.body && p.body.attachmentId;
-    if (aid) {
-      var res = Gmail.Users.Messages.Attachments.get('me', messageId, aid);
-      var blob = Utilities.newBlob(Utilities.base64DecodeWebSafe(res.data), p.mimeType, p.filename || 'piece-jointe');
+    var inlineData = !aid && p.filename && p.body && p.body.data;      // petite pièce jointe : données dans le message lui-même
+    if (aid || inlineData) {
+      var data = aid ? Gmail.Users.Messages.Attachments.get('me', messageId, aid).data : p.body.data;
+      var blob = Utilities.newBlob(b64bytes_(data), p.mimeType, p.filename || 'piece-jointe');
       var cid = String(h['content-id'] || '').replace(/^<|>$/g, '');
       if (cid && html.indexOf('cid:' + cid) >= 0) inl[cid] = blob; else atts.push(blob);
     }
