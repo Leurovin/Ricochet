@@ -1,4 +1,4 @@
-// Ricochet – script de page Gmail (version 211226-1538)
+// Ricochet – script de page Gmail (version 241226-1104)
 // 1) Au clic sur Envoyer (ou Ctrl+Entrée, ou menu d'envoi programmé) : ajoute un pixel invisible au message et l'enregistre.
 // 1bis) Au clic sur Envoyer : une fenêtre Ricochet demande le suivi voulu (ouvertures, clics, copies individuelles dès 2 destinataires).
 // 2) Quand TU consultes un de tes messages suivis : le signale au serveur pour ne pas compter cette ouverture.
@@ -98,14 +98,23 @@
     return linkMemo.has(id) ? list : null;          // null : rien à (ré)enregistrer
   }
 
+  // Destinataires réellement affichés dans la fenêtre : seuls les éléments VISIBLES comptent (Gmail garde en
+  // mémoire des adresses masquées : suggestions, anciens destinataires, champs Cc et Cci repliés).
   function recipientsOf(c) {
-    const set = new Set();
-    c.querySelectorAll('[data-hovercard-id],[email]').forEach((x) => {
-      if (x.closest(BODY_SEL)) return;            // citation dans le corps : pas un destinataire
-      const v = (x.getAttribute('data-hovercard-id') || x.getAttribute('email') || '').trim().toLowerCase();
-      if (v.includes('@')) set.add(v);
-    });
-    return [...set];
+    const pick = (sel, attr) => {
+      const set = new Set();
+      c.querySelectorAll(sel).forEach((x) => {
+        if (x.closest(BODY_SEL)) return;                         // citation dans le corps : pas un destinataire
+        if (!x.getClientRects().length) return;                  // masqué
+        const v = (x.getAttribute(attr) || '').trim().toLowerCase();
+        if (v.includes('@')) set.add(v);
+      });
+      return [...set];
+    };
+    let r = pick('[data-hovercard-id]', 'data-hovercard-id');
+    if (!r.length) r = pick('[email]', 'email');
+    log('destinataires reconnus : ' + r.join(', '));
+    return r;
   }
 
   // Options choisies dans la fenêtre d'envoi (valables pendant la durée d'autorisation du clic)
