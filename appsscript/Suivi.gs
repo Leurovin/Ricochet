@@ -375,7 +375,7 @@ function rapportHebdo() {
   var rebonds = rows.filter(function (r) { return r[C.BNC] && now - ms(r[C.BNC]) <= 14 * DAY; });
   var sem = rows.filter(function (r) { return now - ms(r[C.SENT]) <= 7 * DAY; });
   var tile = function (v, l) { return '<td style="padding:10px 12px;background:#fff3e2;border-radius:10px;text-align:center"><div style="font-size:22px;font-weight:700;color:#8a5a14">' + v + '</div><div style="font-size:12px;color:#6b6b76">' + l + '</div></td>'; };
-  var url = CFG.WEBAPP_URL ? CFG.WEBAPP_URL + '?k=' + CFG.KEY : '';
+  var url = CFG.APP_URL || (CFG.WEBAPP_URL ? CFG.WEBAPP_URL + '?k=' + CFG.KEY : '');
   var h = '<div style="font-family:Arial,sans-serif;max-width:660px;margin:auto;color:#22222b"><h2 style="margin:0 0 2px">Courriels sans lecture depuis ' + seuil + ' jours ou plus</h2>' +
     '<div style="color:#6b6b76;margin-bottom:14px">Rapport hebdomadaire Ricochet du ' + esc(fmt(now, 'dd/MM/yyyy')) + '</div>' +
     '<table style="border-collapse:separate;border-spacing:8px 0;width:100%"><tr>' + tile(sem.length, 'envoyés (7 j)') + tile(sem.filter(lu).length, 'lus') + tile(sem.filter(function (r) { return r[C.REP]; }).length, 'réponses') + tile(attente.length, 'sans lecture') + '</tr></table>';

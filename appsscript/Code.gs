@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 221226-1415)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 291226-0523)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -12,6 +12,7 @@ const CFG = {
   SERVER: 'https://ricochet.example.com',
   KEY: 'REMPLACER_PAR_VOTRE_CLE_SECRETE',
   WEBAPP_URL: '', // adresse du déploiement actif ; vide = détection automatique
+  APP_URL: 'https://leurovin.github.io/Ricochet/app/', // adresse de l'appli GitHub Pages : lien des courriels de rapport (sans clé) ; vide = lien du déploiement
   LABEL_SENT: '🟠⏳',
   LABEL_OPEN: '🟠✅',
   // Anciens noms : renommés automatiquement (les fils étiquetés gardent leur pastille)
@@ -429,7 +430,7 @@ function ricochetData_() {
   try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
   var extra = {};
   try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
-  return { version: '221226-1415', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
+  return { version: '291226-0523', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -448,7 +449,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '221226-1415' });
+    if (req.action === 'ping') return out({ ok: true, v: '291226-0523' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -1031,7 +1032,7 @@ function resumeQuotidien() {
   h += '<h3 style="margin:22px 0 8px">Sans lecture depuis plus de 3 jours (' + attente.length + ')</h3>';
   if (!attente.length) h += '<div style="color:#6b6b76">Rien à relancer.</div>';
   attente.slice(0, 12).forEach(function (r) { h += '<div style="border-top:1px solid #eee;padding:8px 0;font-size:13px">' + esc(fmt(ms(r[C.SENT]), 'dd/MM')) + ' · ' + esc(String(r[C.TO]).slice(0, 60)) + ' · <b>' + esc(String(r[C.SUBJ] || '(sans objet)').slice(0, 70)) + '</b></div>'; });
-  var url = CFG.WEBAPP_URL ? CFG.WEBAPP_URL + '?k=' + CFG.KEY : '';
+  var url = CFG.APP_URL || (CFG.WEBAPP_URL ? CFG.WEBAPP_URL + '?k=' + CFG.KEY : '');
   if (url) h += '<p style="margin-top:22px"><a href="' + esc(url) + '" style="background:#cf8933;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Voir le rapport complet</a></p>';
   h += '<p style="color:#9a9aa5;font-size:11px">Pour ne plus recevoir ce rapport : menu Ricochet &gt; Résumé quotidien &gt; Désactiver.</p></div>';
   var txt = 'Rapport Ricochet du ' + jourTxt + ' : ' + hier.length + ' envoyés, ' + ouverts.length + ' lus, ' + clics + ' clics, ' + attente.length + ' sans lecture depuis 3 jours.' + (url ? '\n' + url : '');
