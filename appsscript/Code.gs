@@ -1,5 +1,5 @@
 /**
- * Ricochet – synchronisation Gmail / Google Sheets (version 291226-0523)
+ * Ricochet – synchronisation Gmail / Google Sheets (version 010127-1716)
  * À coller dans un Google Sheet (Extensions > Apps Script), puis lancer le menu « Ricochet > Installer ».
  *
  * Rôle :
@@ -69,9 +69,8 @@ function onOpen() {
     .addSeparator()
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Campagne')
       .addItem('Préparer les feuilles', 'campagnePreparer')
-      .addItem('M\'envoyer un essai', 'campagneEssai')
-      .addItem('Lancer ou reprendre', 'campagneLancerMenu')
-      .addItem('Arrêter', 'campagneArreterMenu'))
+            .addItem('Envoyer un lot maintenant', 'campagneTickMenu')
+      .addItem('Tout arrêter', 'campagneArreterMenu'))
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Résumé quotidien')
       .addItem('Activer (à l\u2019heure des Paramètres)', 'activerResume')
       .addItem('Désactiver', 'desactiverResume'))
@@ -427,10 +426,10 @@ function ricochetData_() {
   var nbc = {}; clicks.forEach(function (c) { nbc[c[1]] = (nbc[c[1]] || 0) + 1; });
   mails.forEach(function (m) { if ((nbc[m.id] || 0) > m.clicks) m.clicks = nbc[m.id]; });
   var camp = null;
-  try { camp = campagneStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
+  try { camp = campagnesStats_(ss, allRows); } catch (ec) { Logger.log('Campagne : ' + ec); }
   var extra = {};
   try { extra = suiviExtras_(); } catch (ex) { Logger.log('Extras : ' + ex); }
-  return { version: '291226-0523', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
+  return { version: '010127-1716', now: Date.now(), mails: mails, opens: opens, clicks: clicks, campagne: camp, relanceModele: relanceModele_(), params: resumeParams_(), modeles: extra.modeles || [], programmes: extra.programmes || [], prefs: extra.prefs || {}, fichiers: extra.fichiers || [] };
 }
 
 // Bouton « Actualiser » de l'interface : lance une synchro puis renvoie les données
@@ -449,7 +448,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (req.k !== CFG.KEY) return out({ ok: false, error: 'clé refusée' });
-    if (req.action === 'ping') return out({ ok: true, v: '291226-0523' });
+    if (req.action === 'ping') return out({ ok: true, v: '010127-1716' });
     if (req.action === 'multi') return out(multiSend_(req));
     if (req.action === 'rpc') return out(rpc_(req));
     return out({ ok: false, error: 'action inconnue' });
@@ -1076,302 +1075,7 @@ function ricochetResumeMaintenant_() {
   catch (e) { return { ok: false, error: String(e && e.message || e) }; }
 }
 
-// ───────────────────────── Campagnes (publipostage par lots, avec désinscription) ─────────────────────────
-const CAMP = { SHEET: 'Campagne', DEST: 'Destinataires', BUDGET_MS: 270000, RESERVE: 5 };
-// Cases de la feuille « Campagne » : B2 objet, B3 nom affiché, B4 adresse d'expédition, B5 message, B6 limite par jour, B7 état, B8 identifiant, B9 mention de pied
-const CAMP_CELLS = { OBJET: 'B2', NOM: 'B3', DE: 'B4', MSG: 'B5', LIMITE: 'B6', ETAT: 'B7', ID: 'B8', PIED: 'B9', SIG: 'B10' };
-
-function campagnePreparer() {
-  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST);
-  if (!c) {
-    c = ss.insertSheet(CAMP.SHEET);
-    c.getRange('A1:C10').setValues([
-      ['Campagne', '', 'Explications'],
-      ['Objet', '', 'Objet du courriel. Peut contenir {{prénom}}.'],
-      ['Nom affiché', '', 'Nom de l’expéditeur (ex. Prénom NOM).'],
-      ['Adresse d’expédition', '', 'Vide = ton adresse Gmail. Sinon un alias « Envoyer en tant que ».'],
-      ['Message', '', 'Texte du courriel. Champs : {{prénom}}, {{nom}} et toute colonne ajoutée dans « Destinataires ». Les adresses web deviennent des liens suivis.'],
-      ['Limite par jour', 90, 'Gmail grand public : environ 100 envois par jour. Les envois reprennent chaque matin jusqu’à la fin de la liste.'],
-      ['État', 'Brouillon', 'Brouillon, En cours, Terminée ou Arrêtée (géré par le menu Ricochet > Campagne).'],
-      ['Identifiant', '', 'Rempli automatiquement au lancement.'],
-      ['Mention de pied', 'Vous recevez ce message parce que vous figurez dans mes contacts.', 'Facultative. Le lien « Se désinscrire » est toujours ajouté en bas.'],
-      ['Signature Gmail', 'oui', 'oui = la signature Gmail de l’adresse d’expédition est ajoutée sous le message.']
-    ]);
-    c.getRange('A1:C1').setFontWeight('bold').setBackground('#cf8933').setFontColor('#ffffff');
-    c.getRange('A2:A10').setFontWeight('bold');
-    c.setColumnWidth(1, 160); c.setColumnWidth(2, 460); c.setColumnWidth(3, 520);
-    c.getRange('B2:B10').setWrap(true).setVerticalAlignment('top');
-    c.getRange('B5').setBackground('#fff8ec');
-  }
-  if (!d) {
-    d = ss.insertSheet(CAMP.DEST);
-    d.getRange(1, 1, 1, 7).setValues([['Email', 'Prénom', 'Nom', 'Statut', 'Envoyé le', 'ID', 'Erreur']]).setFontWeight('bold').setBackground('#cf8933').setFontColor('#ffffff');
-    d.setFrozenRows(1);
-    d.getRange('E:E').setNumberFormat('dd/MM/yyyy HH:mm');
-    d.getRange('A2:C2').setValues([['exemple@exemple.test', 'Prénom', 'Nom']]);
-  }
-  try { appliquerDesign(true); } catch (e) { /* design facultatif */ }
-  try { SpreadsheetApp.getUi().alert('Feuilles « Campagne » et « Destinataires » prêtes.\n\n1. Remplis la feuille « Campagne » (objet, message).\n2. Colle les adresses dans « Destinataires » (Email, Prénom, Nom). Tu peux ajouter d’autres colonnes à droite de « Erreur » ; leur titre devient un champ {{titre}}.\n3. Menu Ricochet > Campagne > Envoyer un essai à moi, puis Lancer.'); } catch (e) { /* hors menu */ }
-}
-
-function normKey_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
-
-function campCfg_(c) {
-  var g = function (k) { return c.getRange(CAMP_CELLS[k]).getValue(); };
-  return { objet: String(g('OBJET') || ''), nom: String(g('NOM') || ''), de: String(g('DE') || '').trim().toLowerCase(), msg: String(g('MSG') || ''),
-           limite: Number(g('LIMITE')) || 90, etat: String(g('ETAT') || ''), id: String(g('ID') || ''), pied: String(g('PIED') || ''), sig: String(g('SIG') || '').trim().toLowerCase() === 'oui',
-           debut: Number(PropertiesService.getScriptProperties().getProperty('campDebut')) || 0 };
-}
-
-// Champs du publipostage : {{prénom}}, {{prénom|cher collègue}} (valeur par défaut si vide),
-// {{si colonne}}…{{sinon}}…{{fin}} (bloc affiché seulement si la colonne est renseignée).
-function merge_(tpl, fields) {
-  var vrai = function (k) { var v = fields[normKey_(k)]; if (v === undefined || v === null) return false; v = String(v).trim().toLowerCase(); return v !== '' && v !== '0' && v !== 'non' && v !== 'false' && v !== 'faux'; };
-  var t = String(tpl).replace(/\{\{\s*si\s+([^}]+?)\s*\}\}([\s\S]*?)(?:\{\{\s*sinon\s*\}\}([\s\S]*?))?\{\{\s*fin\s*\}\}/gi, function (m, k, a, b) { return vrai(k) ? a : (b || ''); });
-  return t.replace(/\{\{\s*([^}|]+?)\s*(?:\|\s*([^}]*?)\s*)?\}\}/g, function (m, k, def) {
-    var v = fields[normKey_(k)];
-    v = v === undefined || v === null ? '' : String(v);
-    return v.trim() ? v : (def || '');
-  });
-}
-
-function texteEnHtml_(t) {
-  var h = escHtml_(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1">$1</a>').replace(/\r?\n/g, '<br>');
-  return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5">' + h + '</div>';
-}
-
-function piedHtml_(pied, unsubUrl) {
-  return '<div style="margin-top:22px;padding-top:10px;border-top:1px solid #dddddd;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#777777">' +
-         (pied ? escHtml_(pied) + ' ' : '') + '<a href="' + unsubUrl + '" style="color:#777777">Se désinscrire</a></div>';
-}
-
-// Envoie un message de campagne à une adresse ; renvoie l'identifiant de suivi
-function campagneEnvoyer_(cfg, champs, email, options) {
-  var id = options.id || newId_();
-  var subject = merge_(cfg.objet, champs), texte = merge_(cfg.msg, champs);
-  var unsubUrl = CFG.SERVER + '/u/' + id;
-  var im = campImagesPrep_(texte);
-  var t = trackLinks_(texteEnHtml_(texte), id);
-  t.html = im.html(t.html);
-  var pixel = '<img src="' + CFG.SERVER + '/i/' + id + '.gif" alt="" width="0" height="0" style="display:flex;width:0;height:0;border:0">';
-  var sig = cfg.sig ? campSignature_(options.from) : '';
-  var corpsHtml = t.html + (sig ? '<div class="gmail_signature" style="margin-top:14px">' + sig + '</div>' : '') + piedHtml_(cfg.pied, unsubUrl) + (options.essai ? '' : pixel);
-  if (!options.essai) {
-    var rr = UrlFetchApp.fetch(CFG.SERVER + '/api/register', {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'X-Ricochet-Key': CFG.KEY },
-      payload: JSON.stringify({ id: id, from: options.from, to: [email], subject: subject, sentAt: Date.now(), dev: 'camp', links: t.links })
-    });
-    if (rr.getResponseCode() !== 200) throw new Error('enregistrement refusé (HTTP ' + rr.getResponseCode() + ')');
-  }
-  var o = { htmlBody: corpsHtml };
-  if (Object.keys(im.inline).length) o.inlineImages = im.inline;
-  if (cfg.nom) o.name = cfg.nom;
-  if (options.alias) o.from = options.alias;
-  GmailApp.sendEmail(email, (options.essai ? '[ESSAI] ' : '') + subject, im.texte + (sig ? '\n\n' + sig.replace(/<br\s*\/?>|<\/(div|p)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '') + '\n\nSe désinscrire : ' + unsubUrl, o);
-  return id;
-}
-
-// Signature Gmail de l'adresse d'expédition (lue une fois par lot)
-var CAMP_SIG_ = {};
-function campSignature_(from) {
-  var k = String(from || '').toLowerCase();
-  if (CAMP_SIG_[k] !== undefined) return CAMP_SIG_[k];
-  var s = '';
-  try { var m = sendAsMap_(); if (m && m[k]) s = String(m[k].signature || ''); } catch (e) { s = ''; }
-  CAMP_SIG_[k] = s;
-  return s;
-}
-
-function campagneExpediteur_(cfg) {
-  var me = String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
-  if (cfg.de && cfg.de !== me) {
-    if (GmailApp.getAliases().map(function (a) { return a.toLowerCase(); }).indexOf(cfg.de) < 0) throw new Error('« ' + cfg.de + ' » n’est pas un alias de ce compte');
-    return { from: cfg.de, alias: cfg.de };
-  }
-  return { from: me, alias: '' };
-}
-
-function champsDe_(head, row) {
-  var f = {};
-  head.forEach(function (h, i) { if (h) f[normKey_(h)] = row[i]; });
-  f.prenom = f.prenom !== undefined ? f.prenom : '';
-  return f;
-}
-
-function campagneEssai_() {
-  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST);
-  if (!c || !d) return { ok: false, error: 'Feuilles non préparées : enregistre d\u2019abord les réglages de la campagne.' };
-  var cfg = campCfg_(c);
-  if (!cfg.objet || !cfg.msg) return { ok: false, error: 'Renseigne l\u2019objet et le message.' };
-  var exp;
-  try { exp = campagneExpediteur_(cfg); } catch (e) { return { ok: false, error: String(e.message || e) }; }
-  var vals = d.getDataRange().getValues(), champs = vals.length > 1 ? champsDe_(vals[0], vals[1]) : {};
-  var moi = String(Session.getEffectiveUser().getEmail());
-  try { campagneEnvoyer_(cfg, champs, moi, { essai: true, from: exp.from, alias: exp.alias, id: 'essai000000' }); }
-  catch (e2) { return { ok: false, error: String(e2 && e2.message ? e2.message : e2) }; }
-  return { ok: true, message: 'Essai envoyé à ' + moi + ' (avec les données de la 1re ligne de « Destinataires »). Le lien de désinscription de l\u2019essai est inactif.' };
-}
-function campagneEssai() {
-  var ui = SpreadsheetApp.getUi(), r = campagneEssai_();
-  ui.alert(r.ok ? r.message : r.error);
-}
-
-function campagneLancerMenu() {
-  var ui = SpreadsheetApp.getUi();
-  var r = campagneLancer_();
-  ui.alert(r.ok ? 'Campagne lancée.\n' + r.message : 'Impossible : ' + r.error);
-}
-
-function campagneLancer_() {
-  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST);
-  if (!c || !d) return { ok: false, error: 'feuilles non préparées (menu Ricochet > Campagne > Préparer)' };
-  var cfg = campCfg_(c);
-  if (!cfg.objet || !cfg.msg) return { ok: false, error: 'objet ou message vide' };
-  try { campagneExpediteur_(cfg); } catch (e) { return { ok: false, error: String(e.message || e) }; }
-  if (!cfg.id) c.getRange(CAMP_CELLS.ID).setValue('camp-' + Utilities.formatDate(new Date(), 'Europe/Paris', 'yyMMdd-HHmm'));
-  campagneDebutEffacer_();
-  c.getRange(CAMP_CELLS.ETAT).setValue('En cours');
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneTick') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('campagneTick').timeBased().everyDays(1).atHour(8).create();
-  var r = campagneTick();
-  return { ok: true, message: r.sent + ' message(s) envoyé(s) maintenant, ' + r.left + ' restant(s). La suite part chaque matin vers 8 h (' + cfg.limite + ' par jour au maximum).' };
-}
-
-
-// ───────────── Campagne programmée : départ à une date et une heure choisies ─────────────
-function campagneDebutEffacer_() {
-  PropertiesService.getScriptProperties().deleteProperty('campDebut');
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneDemarrer') ScriptApp.deleteTrigger(t); });
-}
-
-function campagneProgrammer_(quand) {
-  var t = Number(quand);
-  if (!(t > Date.now() + 60000)) return { ok: false, error: 'Choisis une date et une heure dans le futur (au moins une minute).' };
-  if (t > Date.now() + 366 * 86400000) return { ok: false, error: 'Date trop lointaine (un an maximum).' };
-  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST);
-  if (!c || !d) return { ok: false, error: 'feuilles non préparées (menu Ricochet > Campagne > Préparer)' };
-  var cfg = campCfg_(c);
-  if (cfg.etat === 'En cours') return { ok: false, error: 'La campagne est déjà en cours.' };
-  if (!cfg.objet || !cfg.msg) return { ok: false, error: 'objet ou message vide' };
-  try { campagneExpediteur_(cfg); } catch (e) { return { ok: false, error: String(e.message || e) }; }
-  if (d.getLastRow() < 2) return { ok: false, error: 'La liste des destinataires est vide.' };
-  campagneDebutEffacer_();
-  if (!cfg.id) c.getRange(CAMP_CELLS.ID).setValue('camp-' + Utilities.formatDate(new Date(t), 'Europe/Paris', 'yyMMdd-HHmm'));
-  PropertiesService.getScriptProperties().setProperty('campDebut', String(t));
-  c.getRange(CAMP_CELLS.ETAT).setValue('Programmée');
-  ScriptApp.newTrigger('campagneDemarrer').timeBased().at(new Date(t)).create();
-  var quand2 = Utilities.formatDate(new Date(t), 'Europe/Paris', "dd/MM/yyyy 'à' HH:mm");
-  return { ok: true, message: 'Campagne programmée le ' + quand2 + '. Les premiers messages partent à ce moment-là, puis la suite chaque jour à la même heure (' + cfg.limite + ' par jour au maximum). Tu peux l\u2019annuler tant qu\u2019elle n\u2019est pas partie.' };
-}
-
-// Déclenché à l'heure choisie
-function campagneDemarrer() {
-  var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET);
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneDemarrer') ScriptApp.deleteTrigger(t); });
-  if (!c) return;
-  var cfg = campCfg_(c);
-  if (cfg.etat !== 'Programmée') return;                       // annulée entre-temps
-  PropertiesService.getScriptProperties().deleteProperty('campDebut');
-  try {
-    campagneExpediteur_(cfg);
-    c.getRange(CAMP_CELLS.ETAT).setValue('En cours');
-    var h = Number(Utilities.formatDate(new Date(), 'Europe/Paris', 'H'));
-    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneTick') ScriptApp.deleteTrigger(t); });
-    ScriptApp.newTrigger('campagneTick').timeBased().everyDays(1).atHour(h).create();
-    campagneTick();
-  } catch (e) {
-    c.getRange(CAMP_CELLS.ETAT).setValue('Brouillon');
-    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Ricochet : la campagne programmée n\u2019a pas démarré', 'Raison : ' + String(e && e.message ? e.message : e) + '\nElle repasse en brouillon : ouvre Ricochet > Suivi > Campagne pour la relancer.'); } catch (e2) { /* rien */ }
-  }
-}
-
-function campagneArreter_() {
-  var c = getSS_().getSheetByName(CAMP.SHEET);
-  if (c) c.getRange(CAMP_CELLS.ETAT).setValue('Arrêtée');
-  campagneDebutEffacer_();
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneTick') ScriptApp.deleteTrigger(t); });
-  return { ok: true };
-}
-function campagneArreterMenu() { campagneArreter_(); SpreadsheetApp.getUi().alert('Campagne arrêtée. Les messages déjà envoyés restent suivis.'); }
-
-// Un lot d'envois : s'arrête à la limite du jour, au quota Google ou au temps imparti
-function campagneTick() {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) return { sent: 0, left: -1 };
-  var sent = 0, left = 0;
-  try {
-    var ss = getSS_(), c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST), cmp = ss.getSheetByName(CFG.SHEET);
-    if (!c || !d) return { sent: 0, left: 0 };
-    var cfg = campCfg_(c);
-    if (cfg.etat !== 'En cours') return { sent: 0, left: 0 };
-    var exp = campagneExpediteur_(cfg);
-    var vals = d.getDataRange().getValues(), head = vals[0];
-    var tz = 'Europe/Paris', today = Utilities.formatDate(new Date(), tz, 'yyyyMMdd'), already = 0;
-    for (var i = 1; i < vals.length; i++) {
-      var dt = vals[i][4];
-      if (dt instanceof Date && Utilities.formatDate(dt, tz, 'yyyyMMdd') === today && vals[i][3] === 'Envoyé') already++;
-    }
-    var allowed = Math.max(0, Math.min(cfg.limite - already, MailApp.getRemainingDailyQuota() - CAMP.RESERVE));
-    var unsub = {}, un = ss.getSheetByName(CFG.UNSUB);
-    if (un && un.getLastRow() > 1) un.getRange(2, 1, un.getLastRow() - 1, 1).getValues().forEach(function (x) { unsub[String(x[0]).toLowerCase()] = 1; });
-    var seen = {}, t0 = Date.now(), out = [];
-    for (var k = 1; k < vals.length; k++) { var e0 = String(vals[k][0] || '').trim().toLowerCase(); if (e0 && vals[k][3] === 'Envoyé') seen[e0] = 1; }
-    for (var j = 1; j < vals.length; j++) {
-      var row = vals[j], email = String(row[0] || '').trim().toLowerCase();
-      if (!email || row[3]) continue;                                   // déjà traité
-      var st = '', err = '', id = '', when = '';
-      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) st = 'Invalide';
-      else if (unsub[email]) st = 'Désinscrit';
-      else if (seen[email]) st = 'Doublon';
-      else if (sent >= allowed || Date.now() - t0 > CAMP.BUDGET_MS) { left++; continue; }
-      else {
-        try {
-          id = campagneEnvoyer_(cfg, champsDe_(head, row), email, { from: exp.from, alias: exp.alias });
-          st = 'Envoyé'; when = new Date(); sent++; seen[email] = 1;
-          cmp.appendRow(newRow_(id, when, exp.from, email, merge_(cfg.objet, champsDe_(head, row)), cfg.id));
-          Utilities.sleep(300);
-        } catch (e) { st = 'Erreur'; err = String(e && e.message ? e.message : e).slice(0, 200); }
-      }
-      d.getRange(j + 1, 4, 1, 4).setValues([[st, when, id, err]]);
-      row[3] = st;
-    }
-    if (left === 0) {
-      c.getRange(CAMP_CELLS.ETAT).setValue('Terminée');
-      ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'campagneTick') ScriptApp.deleteTrigger(t); });
-    }
-  } finally { lock.releaseLock(); }
-  return { sent: sent, left: left };
-}
-
-// Chiffres de la campagne pour l'interface
-function campagneStats_(ss, rows) {
-  var c = ss.getSheetByName(CAMP.SHEET), d = ss.getSheetByName(CAMP.DEST);
-  if (!c || !d) return null;
-  var cfg = campCfg_(c), vals = d.getLastRow() > 1 ? d.getRange(2, 1, d.getLastRow() - 1, 4).getValues() : [];
-  var st = { total: 0, envoyes: 0, erreurs: 0, desinscrits: 0, invalides: 0, doublons: 0 };
-  vals.forEach(function (r) {
-    if (!String(r[0] || '').trim()) return;
-    st.total++;
-    if (r[3] === 'Envoyé') st.envoyes++; else if (r[3] === 'Erreur') st.erreurs++; else if (r[3] === 'Désinscrit') st.desinscrits++; else if (r[3] === 'Invalide') st.invalides++; else if (r[3] === 'Doublon') st.doublons++;
-  });
-  var lus = 0, clics = 0;
-  if (cfg.id) rows.forEach(function (r) { if (String(r[C.GROUP]) === cfg.id) { if (Number(r[C.OPENS]) > 0 || Number(r[C.CLICKS]) > 0) lus++; if (Number(r[C.CLICKS]) > 0) clics++; } });
-  var un = ss.getSheetByName(CFG.UNSUB), nun = un ? Math.max(0, un.getLastRow() - 1) : 0;
-  return { id: cfg.id, objet: cfg.objet, etat: cfg.etat, debut: cfg.debut, limite: cfg.limite, total: st.total, envoyes: st.envoyes, restants: st.total - st.envoyes - st.erreurs - st.desinscrits - st.invalides - st.doublons,
-           erreurs: st.erreurs, desinscrits: nun, ignores: st.desinscrits + st.invalides + st.doublons, lus: lus, clics: clics };
-}
-
-function ricochetCampagne_(action, quand) {
-  try {
-    if (action === 'lancer') return campagneLancer_();
-    if (action === 'programmer') return campagneProgrammer_(quand);
-    if (action === 'arreter') return campagneArreter_();
-    if (action === 'essai') return campagneEssai_();
-    if (action === 'lot') { var r = campagneTick(); return { ok: true, message: r.sent + ' envoyé(s), ' + r.left + ' restant(s)' }; }
-    return { ok: false, error: 'action inconnue' };
-  } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
-}
-
+// Campagnes : voir Campagnes.gs
 
 // ───────────────────────── Logo en haut de chaque feuille ─────────────────────────
 /**
@@ -1407,8 +1111,8 @@ function appliquerDesign(silencieux) {
   var ss = getSS_(), n = 0;
   var feuilles = [
     { nom: CFG.SHEET, fige: true }, { nom: CFG.CLICKS, fige: true }, { nom: CFG.UNSUB, fige: true },
-    { nom: CFG.RAW, fige: true }, { nom: 'Destinataires', fige: true },
-    { nom: CFG.BILAN, fige: false }, { nom: 'Campagne', fige: false }
+    { nom: CFG.RAW, fige: true }, { nom: 'Envois campagnes', fige: true },
+    { nom: CFG.BILAN, fige: false }, { nom: 'Campagnes', fige: true }
   ];
   feuilles.forEach(function (f) {
     var sh = ss.getSheetByName(f.nom);

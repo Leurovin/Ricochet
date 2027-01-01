@@ -1,5 +1,5 @@
 /**
- * Ricochet – verrou d'accès à l'interface (version 211226-0549)
+ * Ricochet – verrou d'accès à l'interface (version 010127-1716)
  *
  * Principe :
  *  - identifiant + mot de passe à la première ouverture (ou après plus de N jours sans utilisation : 5 par défaut) ;
@@ -161,18 +161,19 @@ function ricochetSetRelanceModele(st, txt) { needAuth_(st); return ricochetSetRe
 function ricochetSetParams(st, p) { needAuth_(st); return ricochetSetParams_(p); }
 function ricochetResumeMaintenant(st) { needAuth_(st); return ricochetResumeMaintenant_(); }
 function ricochetCertificat(st, id, htmlSeul) { needAuth_(st); return ricochetCertificat_(id, !!htmlSeul); }
-function ricochetCampagne(st, action, quand) { needAuth_(st); return ricochetCampagne_(action, quand); }
+function ricochetCampagne(st, action, quand, cid) { needAuth_(st); return ricochetCampagne_(action, quand, cid); }
+function ricochetCampagnes(st, q) { needAuth_(st); return ricochetCampagnes_(q); }
 function ricochetModeleSave(st, m) { needAuth_(st); return ricochetModeleSave_(m); }
 function ricochetModeleDel(st, id) { needAuth_(st); return ricochetModeleDel_(id); }
 function ricochetProgrammer(st, req, quand) { needAuth_(st); return ricochetProgrammer_(req, quand); }
 function ricochetProgrammeAnnuler(st, id) { needAuth_(st); return ricochetProgrammeAnnuler_(id); }
 function ricochetSetPrefs(st, q) { needAuth_(st); return ricochetSetPrefs_(q); }
 function ricochetRapportHebdoMaintenant(st) { needAuth_(st); return ricochetRapportHebdoMaintenant_(); }
-function ricochetCampagneCfg(st) { needAuth_(st); return ricochetCampagneCfg_(); }
+function ricochetCampagneCfg(st, q) { needAuth_(st); return ricochetCampagneCfg_(q); }
 function ricochetCampagneSave(st, q) { needAuth_(st); return ricochetCampagneSave_(q); }
 function ricochetCampagneDest(st, q) { needAuth_(st); return ricochetCampagneDest_(q); }
 function ricochetCampagneImg(st, q) { needAuth_(st); return ricochetCampagneImg_(q); }
-function ricochetCampagneVerif(st) { needAuth_(st); return ricochetCampagneVerif_(); }
+function ricochetCampagneVerif(st, q) { needAuth_(st); return ricochetCampagneVerif_(q); }
 function ricochetIgnorer(st, id, on) { needAuth_(st); return ricochetIgnorer_(id, on); }
 function ricochetCertificats(st, ids) { needAuth_(st); return ricochetCertificats_(ids); }
 function ricochetVerrouInfo(st) { needAuth_(st); return ricochetVerrouInfo_(); }
@@ -311,7 +312,7 @@ function rpc_(req) {
     envoyer: rpcEnvoyer_, relance: ricochetRelance, relanceMulti: ricochetRelanceMulti,
     setRelanceModele: ricochetSetRelanceModele, setParams: ricochetSetParams, resumeMaintenant: ricochetResumeMaintenant, campagne: ricochetCampagne, certificat: ricochetCertificat,
     certificats: ricochetCertificats, ignorer: ricochetIgnorer, modeleSave: ricochetModeleSave, modeleDel: ricochetModeleDel, programmer: ricochetProgrammer, programmeAnnuler: ricochetProgrammeAnnuler,
-    setPrefs: ricochetSetPrefs, rapportHebdo: ricochetRapportHebdoMaintenant, campagneCfg: ricochetCampagneCfg, campagneSave: ricochetCampagneSave,
+    setPrefs: ricochetSetPrefs, rapportHebdo: ricochetRapportHebdoMaintenant, campagneCfg: ricochetCampagneCfg, campagnes: ricochetCampagnes, campagneSave: ricochetCampagneSave,
     campagneDest: ricochetCampagneDest, campagneVerif: ricochetCampagneVerif, campagneImg: ricochetCampagneImg, verrouInfo: ricochetVerrouInfo, verrouSet: ricochetVerrouSet
   };
   if (!table.hasOwnProperty(op)) return { ok: false, error: 'opération inconnue' };
